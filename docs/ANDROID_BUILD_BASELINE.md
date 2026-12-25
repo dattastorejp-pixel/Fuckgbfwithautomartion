@@ -138,3 +138,19 @@ Source commit: `22a5ff05e79fe561f189a4d8e9438f2a4b498d1a`
 - APK SHA-256: `6f9ab24a7a01996aabe41cf3add83a41d34c57c1e26aabf0074abf3e4cb94245`.
 
 The service remains unverified on physical hardware.
+
+
+## Accessibility gesture foundation build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799709132
+
+Source commit: `b3c86d461638bb1b37dbc4dbf299dc7a4c128a15`
+
+- `./gradlew testDebugUnitTest`: passed (14 unit tests).
+- `./gradlew assembleDebug`: passed.
+- Debug APK artifact ID: `17853932306`.
+- Extracted APK size: 11,729,828 bytes.
+- APK SHA-256: `cd02b848254645d1d21d72d13b2d8125b6dbffcd4b10c98cb0c244b52cc3adc2`.
+
+This build includes the gesture-only AccessibilityService and its settings shortcut. Neither capture nor gesture behavior has yet been validated on a physical Android device.
