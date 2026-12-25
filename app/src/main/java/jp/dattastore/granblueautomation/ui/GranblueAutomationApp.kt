@@ -175,7 +175,7 @@ private fun DashboardScreen(
                     }
                 }
                 Text(
-                    text = "Capture only. Recognition preview and farming are not yet wired to this service.",
+                    text = "Recognition preview can inspect captured frames; it does not tap or control the game.",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
