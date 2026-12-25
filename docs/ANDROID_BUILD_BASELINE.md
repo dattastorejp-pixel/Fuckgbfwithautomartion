@@ -170,3 +170,19 @@ Source commit: `cd67d75e022f76589758e622f59213f8217ce113`
 - Debug APK artifact ID: `17853844839`.
 
 This verifies compile, package, and static alignment only. Native OpenCV startup, bitmap conversion, and template matching still require runtime verification on an Android device/emulator.
+
+
+## ML Kit OCR foundation build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51802078008
+
+Source commit: `2b37f4b3aaa57b0aef1e68653337cd94c0387800`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed with Google Play services ML Kit Latin 19.0.2 and Japanese 16.0.2 clients.
+- APK alignment verification: passed using `zipalign -c -P 16`.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17855610706`.
+
+This verifies compile and packaging only. OCR model availability, download behavior, and recognition quality remain device-test items.
