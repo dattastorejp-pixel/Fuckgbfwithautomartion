@@ -237,8 +237,10 @@ Verified:
 - [x] CI assembles and uploads the debug APK.
 - [x] APK artifact downloaded and identified as an Android package.
 
+Also verified:
+- [x] Official Gradle wrapper scripts and JAR generated, committed, and used successfully by CI.
+
 Still not verified:
-- [ ] Official Gradle wrapper scripts and JAR are generated and committed (current CI pass is preparing this).
 - [ ] App is installed and launched on a device/emulator.
 
 ### Current implementation boundary
