@@ -456,3 +456,14 @@ Still open: document picker, crop/region editor, and actual template calibration
 - [ ] Exercise picker, content URI permissions, and persistence on device.
 - [ ] Add on-screen crop/region calibration editor.
 - [ ] Use imported templates in a live recognition preview.
+
+
+### Recognition preview service integration
+
+- [x] Add explicit dashboard start/stop controls for recognition preview.
+- [x] Run the bounded OpenCV/OCR pipeline in the capture foreground service, not the Activity lifecycle.
+- [x] Load user templates off the main thread and keep them alive only for the preview session.
+- [x] Broadcast Generic detection status and OCR text to the dashboard.
+- [x] Stop the preview and close OCR/template resources when capture ends.
+- [ ] Validate MediaProjection frame delivery, OCR model downloads, and text quality on device.
+- [ ] Integrate action execution through a single frame owner; do not run a competing frame consumer.
