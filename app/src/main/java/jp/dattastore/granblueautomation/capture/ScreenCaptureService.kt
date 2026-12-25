@@ -34,8 +34,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import jp.dattastore.granblueautomation.farming.generic.GenericControl
 import jp.dattastore.granblueautomation.farming.generic.GenericStartResolution
 import jp.dattastore.granblueautomation.farming.generic.GenericStartScreenDetector
@@ -360,45 +360,50 @@ class ScreenCaptureService : Service() {
             return
         }
 
-        val report = TemplateAssetStore(this).load()
-        val templates = report.catalog.toGenericControlTemplates()
-        val startupMessage = buildString {
-            append("Recognition preview started.")
-            if (templates.size < GenericControl.entries.size) {
-                append(" Some Generic templates are missing; import them in the dashboard.")
-            }
-            if (report.issues.isNotEmpty()) {
-                append(" Catalog warnings: ")
-                append(report.issues.joinToString("; "))
-            }
-        }
-        publishVisionState("STARTING", startupMessage)
-
+        publishVisionState("STARTING", "Loading user templates and starting recognition preview.")
         visionJob = visionScope.launch {
+            var catalog: jp.dattastore.granblueautomation.vision.TemplateCatalog? = null
+            var terminalStatus = "STOPPED"
+            var terminalMessage = "Recognition preview stopped."
             try {
+                val report = withContext(Dispatchers.IO) {
+                    TemplateAssetStore(this@ScreenCaptureService).load()
+                }
+                catalog = report.catalog
+                val templates = report.catalog.toGenericControlTemplates()
+                val startupMessage = buildString {
+                    append("Recognition preview active.")
+                    if (templates.size < GenericControl.entries.size) {
+                        append(" Some Generic templates are missing; import them in the dashboard.")
+                    }
+                    if (report.issues.isNotEmpty()) {
+                        append(" Catalog warnings: ")
+                        append(report.issues.joinToString("; "))
+                    }
+                }
+
                 val pipeline = VisionPipeline(
                     awaitFrame = { timeoutMillis -> awaitNextFrame(timeoutMillis) },
                     genericDetector = GenericStartScreenDetector(OpenCvVisionEngine()),
                     templates = templates,
                     ocrEngine = MlKitOcrEngine(),
-                    onObservation = ::publishVisionObservation,
+                    onObservation = { observation -> publishVisionObservation(observation) },
                 )
+                terminalMessage = startupMessage
                 publishVisionState("ACTIVE", startupMessage)
                 pipeline.run()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                publishVisionState(
-                    "ERROR",
-                    "Recognition preview failed: ${error.javaClass.simpleName}",
-                )
+                terminalStatus = "ERROR"
+                terminalMessage = "Recognition preview failed: ${error.javaClass.simpleName}"
             } finally {
-                report.catalog.close()
+                catalog?.close()
                 synchronized(this@ScreenCaptureService) {
                     if (visionJob?.isActive != true) visionJob = null
                 }
                 if (isRunning) {
-                    publishVisionState("STOPPED", "Recognition preview stopped.")
+                    publishVisionState(terminalStatus, terminalMessage)
                 }
             }
         }
