@@ -117,3 +117,9 @@ A bounded `VisionPipeline` now orchestrates the injected frame source, Generic d
 - applies a minimum processing interval and closes OCR clients when stopped.
 
 This pipeline does not own or call AccessibilityService. It is not yet bound to the Android capture service lifecycle, and the template assets remain external/injected. The Generic mode still cannot execute farming actions.
+
+
+CI verification for the detector, evidence resolver, and pipeline source:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51803629257
+
+Unit tests and debug APK assembly passed, including the Generic missing-template and matcher-failure tests. This does not validate actual Granblue screen recognition; template assets and device testing remain open.
