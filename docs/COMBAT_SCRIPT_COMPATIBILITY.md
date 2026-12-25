@@ -102,3 +102,89 @@ In the legacy out-of-turn command handling branch, `enablefullauto` appears to e
 ## Current status
 
 Initial command forms and major semantics were extracted from the original interpreter. This document is a compatibility baseline for the new parser, not a final public scripting manual.
+
+
+## 8. Second-pass detailed execution audit
+
+### Turn synchronization
+
+The inspected `startTurn()` parses `turn N:` by taking the integer after the first space and before the colon. If the current observed turn differs, it repeatedly calls the incorrect-turn processing flow until the requested turn is reached or a terminal condition is raised. Thus a turn header is an active synchronization directive, not merely a label.
+
+The new interpreter must model this explicitly as a wait-for-turn transition. It must not silently discard future-turn commands or use an unbounded loop.
+
+### End-turn and manual actions
+
+- `end` calls the end-turn flow, performs reload-after-attack handling, waits for the next Attack-ready state, then increments the internal turn.
+- `attackback` attacks, waits for the Cancel control to disappear, uses Back without incrementing there, then increments the turn separately.
+- `back` looks for the in-battle Back control, waits for Attack-ready, and increments the turn by default.
+- `reload` starts an attack, waits for Cancel to disappear (or times out), then reloads.
+- The manual loop repeatedly checks terminal state, clicks Next when available, attacks, handles reload, and waits for the next Attack-ready state.
+- The auto loop checks terminal/wipe/raid conditions, handles Next and reload transitions, and re-enables Semi/Full Auto when necessary.
+
+The new engine should express these as state transitions with explicit postconditions. A click dispatch completing is not enough to increment the turn.
+
+### Skill targeting details
+
+- Character selection is limited to slots 1–4.
+- Skill selection supports slots 1–4.
+- Skill target selection supports target slots 1–6.
+- Legacy selection uses form-factor-specific offsets from the Attack or target-dialog location.
+- If a skill is sealed/unusable, the legacy code cancels the selection.
+- If a skill requires a target but the target dialog is not recognized, the legacy code may wait or cancel.
+
+**Migration:** Preserve slot ranges and intent, but replace every offset with fresh visual detections of the skill and target controls. Require a recognized target dialog and an in-bounds fresh target before dispatch.
+
+### Summon details
+
+- Normal summon slots are 1–6.
+- Legacy selection opens the summon panel, attempts the chosen slot up to three times, checks for summon details, confirms with OK, and waits a fixed animation delay.
+- If restricted, it cancels/backtracks.
+- `quicksummon` has no slot argument in the inspected implementation. It tries either quick-summon control when the not-ready marker is absent.
+- Both summon forms support optional dot-suffixed `wait(...)` and `attack` behavior.
+
+**Migration:** Keep the slot range and quick-summon intent; replace coordinate tables and fixed animation waits with recognized panel/confirmation/result states and bounded timeouts.
+
+### Healing-item details
+
+Verified commands:
+- `usegreenpotion.target(1..4)`
+- `useclarityherb.target(1..4)`
+- `usebluepotion`
+- `usefullelixir`
+- `usesupportpotion`
+- `userevivalpotion`
+
+Green Potion and Clarity Herb require a character target. Blue Potion and Support Potion target the party; Full Elixir and Revival Potion apply party-wide effects. The legacy implementation has fragile indexing when a target suffix is absent and uses item image positions for Blue/Support Potion.
+
+**Migration:** Validate target suffixes before execution. Show every consumable in the script preview and require explicit user authorization for the script/job. Do not silently choose a target or consume an item when the command is malformed.
+
+### Auto-mode semantics
+
+- `enablesemiauto` checks if Semi Auto is already enabled; otherwise it attacks once and attempts to enable Semi Auto, falling back to Full Auto.
+- `enablefullauto` attempts Full Auto and falls back to Semi Auto.
+- The out-of-turn handler's `enablefullauto` branch still appears to be a no-op property read, while the in-turn branch calls the method.
+
+**Migration:** Use a typed `AutoMode` command and report the actual mode activated. Whether fallback is allowed should be an explicit policy, not a hidden side effect.
+
+### Wait parsing and sleep prevention
+
+The legacy wait handler splits a command on dots, then reconstructs a decimal number from adjacent pieces (e.g. `wait(1.5)`). It also uses fallback delays for parse errors. The new parser should parse durations directly, reject malformed values, apply a configurable upper bound, and make waits pause/stop-aware.
+
+The legacy auto loop sends periodic blind swipes to prevent the Android device sleeping. Do not port these swipes. Use a user-visible keep-screen-on/foreground policy where appropriate; game input must never be used as a screen-wake workaround.
+
+## 9. Revised audit status
+
+Completed in source review:
+- [x] Core turn synchronization and end-turn behavior.
+- [x] Character, skill, ally target, enemy target, summon, and quick-summon slot ranges.
+- [x] Healing-item command names and target requirements.
+- [x] Auto-mode fallback behavior and apparent out-of-turn Full Auto bug.
+- [x] Manual/auto loops and legacy blind-swipe sleep prevention.
+- [x] Wait parser's decimal splitting workaround.
+
+Still open:
+- [ ] Build a compatibility test corpus from real user scripts, if available.
+- [ ] Verify all battle-end and wipe templates against current screenshots.
+- [ ] Inspect backup/Twitter implementation as a separate integration boundary.
+- [ ] Define explicit, user-visible policies for consumables and auto-mode fallback.
+- [ ] Implement the new typed parser and interpreter; no live combat execution exists yet.
