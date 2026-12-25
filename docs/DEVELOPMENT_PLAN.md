@@ -331,3 +331,7 @@ Still open:
 - [ ] Expand parser compatibility tests against a verified legacy script corpus.
 - [ ] Implement semantic validation against current battle/screen evidence.
 - [ ] Implement a fake input port and deterministic combat interpreter state machine.
+
+
+- [x] Add static combat policy checks for consumable authorization and Raid/Twitter backup boundaries.
+- [ ] Keep the parser/validator non-executing until the state-aware interpreter and verified action ports exist.
