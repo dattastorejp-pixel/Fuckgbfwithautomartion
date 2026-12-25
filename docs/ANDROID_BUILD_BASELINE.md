@@ -266,3 +266,19 @@ Source commit: `bc453f92686ff3b2371d2dc5193118580c0e6fd5`
 - Debug APK artifact ID: `17856347462`.
 
 This confirms the template-store implementation compiles and packages. No screenshot crop/import UI or device-side template calibration exists yet.
+
+
+## Generic template catalog adapter build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805442920
+
+Source commit: `1eb82d47faa7d30a461f0c7bd779fea78ab21d7e`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17855987855`.
+
+The Generic catalog adapter compiles and packages. The catalog has no game templates until user-provided crops are imported.
