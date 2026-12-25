@@ -1,0 +1,92 @@
+# Generic Farming — First Vertical Slice Specification
+
+## Why Generic comes first
+
+The legacy Generic mode has three recognized entry screens and reuses the shared combat and loot workflows. It is a narrow way to validate the new automation foundation before building event and map navigation.
+
+Legacy source reviewed:
+`android/app/src/main/java/com/steve1316/granblue_automation_android/bot/game_modes/Generic.kt`
+
+## 1. Supported entry states
+
+The new mode accepts only these positively recognized screens:
+
+| Entry state | Evidence | Initial action |
+|---|---|---|
+| Active combat | Attack control recognized | Start combat interpreter |
+| Coop room | Coop Start control recognized | Start the Coop mission |
+| Loot/results | Play Again control recognized | Check popups/AP, then prepare next mission |
+
+If no state is recognized, the mode stops with an unknown-screen diagnostic. If multiple entry states are simultaneously detected, the mode stops with an ambiguous-screen diagnostic. It must not choose a path by branch order.
+
+The pure `GenericStartStateResolver` and unit tests implement this first recognition boundary.
+
+## 2. Flow details from legacy behavior
+
+### Active combat entry
+
+1. Confirm the Attack control is present.
+2. Run the selected combat script.
+3. If combat reports a successful result, collect loot.
+4. Return control to the outer farming job loop.
+
+### Coop room entry
+
+1. Confirm the Coop Start control.
+2. Start the room mission.
+3. Wait for the battle transition.
+4. Run the selected combat script.
+5. Collect loot after a successful battle.
+6. Return to the Coop room.
+7. Detect and close the Coop daily-missions popup when present.
+8. Return control to the outer job loop.
+
+### Loot/results entry
+
+1. Confirm and select Play Again.
+2. Handle known popups.
+3. Check AP eligibility.
+4. Wait for the summon-selection screen.
+5. Select the configured summon.
+6. Confirm the mission start/skip-party action.
+7. Run the combat script.
+8. Collect loot after a successful battle.
+9. Return control to the outer job loop.
+
+## 3. New-engine requirements
+
+- Every screen decision is based on a fresh screenshot frame and validated detector output.
+- The entry resolver does not perform taps; action execution belongs to the automation coordinator.
+- Every action has a postcondition. For example, selecting Play Again must lead to a recognized AP or summon-selection state.
+- A missing summon, unavailable AP, or failed transition is a typed outcome, not an unbounded retry.
+- Combat success, no-loot, wipe, timeout, and user-stop are distinct outcomes.
+- Loot collection must be idempotent or guarded against duplicate claims.
+- The outer job controller owns run counts and target progress; Generic does not mutate global counters.
+- Coop room return is a distinct step and must not be attempted after an unknown combat outcome.
+- Pause/stop requests are honored between actions and during waits.
+- No API calls, premium-currency spending, or unrelated account mutations are part of this vertical slice.
+
+## 4. Implementation sequence
+
+1. Finish the vision frame/result contract.
+2. Wire Generic start-state evidence to the pure resolver.
+3. Implement a fake/test automation port so the mode can be tested without tapping a live game.
+4. Implement active-combat path and result collection contract.
+5. Implement Coop-room path and return-to-room contract.
+6. Implement Play Again/results path.
+7. Add state-transition tests for each path and all failure exits.
+8. Only then perform controlled device testing with user-selected game state.
+
+## 5. Completion criteria
+
+Generic is not complete until:
+- all three entry paths are covered by automated unit tests;
+- ambiguous and unknown states produce no input actions;
+- every transition has a tested success and failure result;
+- stop/pause and timeout behavior are verified;
+- at least one end-to-end device test exists for each supported path;
+- no test or documentation claims that the app controls Granblue Fantasy before the input/capture services are implemented and verified.
+
+## Current status
+
+The entry-state resolver and its unit tests have been committed. The actual game-screen detector, automation port, combat integration, loot collection, and live execution paths are not implemented.
