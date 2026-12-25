@@ -335,3 +335,13 @@ Still open:
 
 - [x] Add static combat policy checks for consumable authorization and Raid/Twitter backup boundaries.
 - [ ] Keep the parser/validator non-executing until the state-aware interpreter and verified action ports exist.
+
+
+Latest CI verification:
+- [x] Vision pipeline, Generic detector, combat parser, and static validator compile.
+- [x] Full project unit-test task passes.
+- [x] Debug APK assembles and passes APK/16 KB native alignment checks.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51803629257
+
+Still no physical-device test or live game automation.
