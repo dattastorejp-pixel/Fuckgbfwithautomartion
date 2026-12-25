@@ -56,3 +56,28 @@ Next build tasks:
 2. Confirm `assembleDebug` succeeds and retrieve the CI artifact.
 3. Generate and commit the official Gradle wrapper using Gradle 9.8.1.
 4. Install and launch the app on a device/emulator before claiming runtime verification.
+
+
+## First successful CI build — 2026-12-25
+
+GitHub Actions run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51797252778
+
+Source commit: `2a09c6667944aa7ea69496683ae5aa2808ef1126`
+
+Verified CI results:
+- `testDebugUnitTest`: passed.
+- `assembleDebug`: passed.
+- Debug APK artifact uploaded successfully.
+- Test report artifact uploaded successfully.
+
+Artifact details:
+- GitHub artifact: `granblue-automation-debug`
+- Artifact ID: `17852827321`
+- ZIP size: 11,224,926 bytes.
+- Extracted APK size: 11,695,315 bytes.
+- APK SHA-256: `3b00dbbe46e056fd8a50f1ca06e9ef3d395b72f47b24386964e467d6a9935230`
+
+The APK was downloaded from the GitHub Actions artifact and identified by the host file utility as an Android package. This verifies compilation and packaging only. It has not been installed or exercised on a physical device/emulator, and it contains no game-control functionality yet.
+
+The CI workflow is now being updated to generate the official Gradle wrapper and use `./gradlew` for subsequent builds.
