@@ -293,3 +293,18 @@ Still open:
 - [ ] Connect capture frames to a background vision pipeline with bounded processing and frame ownership.
 - [ ] Add template catalogue/provenance, OCR interface, and screen-state classifier.
 - [ ] Verify post-action state before any gesture is allowed by the coordinator.
+
+
+### Stage 2 additional progress — OCR foundation
+
+- [x] Pin Google Play services ML Kit Text Recognition v2 for Latin and Japanese.
+- [x] Request automatic OCR model downloads through manifest metadata.
+- [x] Implement a serialized OCR engine returning line text, pixel bounds, script, and source-frame metadata.
+- [x] Keep OCR failures explicit and separate from a valid empty-text result.
+- [x] CI unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF checks pass with ML Kit included.
+
+Still open:
+- [ ] Verify model availability/download and OCR results on a physical device.
+- [ ] Validate recognition quality on permission-cleared Japanese and English game screenshots.
+- [ ] Connect capture, template matching, and OCR through a bounded backpressure-aware vision pipeline.
+- [ ] Implement screen-state classification and post-action verification.
