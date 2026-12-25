@@ -234,3 +234,19 @@ Source commit: `361db5631b085da82184929bb6d20bf5680405cf`
 - Debug APK artifact ID: `17856480544`.
 
 This is still a port-driven state machine. It does not perform real game input; physical-device tests and a concrete vision-backed GenericModePort remain open.
+
+
+## Verified visual action executor build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804779750
+
+Source commit: `b1b2b0776dfb6efaa1b619d59381c26d8fcc6bf5`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17856315983`.
+
+The visual action executor compiles and packages. Its target matching, AccessibilityService tap, and postcondition loop have not been exercised on a physical device.
