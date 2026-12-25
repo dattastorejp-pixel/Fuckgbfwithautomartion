@@ -2,7 +2,7 @@
 
 A modern native Android automation application for Granblue Fantasy.
 
-## Direction
+## Confirmed direction
 
 - **Platform:** Android
 - **Language:** Kotlin
@@ -10,25 +10,42 @@ A modern native Android automation application for Granblue Fantasy.
 - **Architecture:** Native Android; no React Native layer
 - **First release:** Modernize the original Granblue Automation Android feature set
 
-The project will preserve useful existing automation behavior while replacing fragile infrastructure with modular, testable components.
+The project will preserve useful existing behavior while replacing fragile infrastructure with modular, testable components.
 
-## Core systems
+## Core systems planned
 
 - MediaProjection-based screen capture
 - AccessibilityService-based input
-- OpenCV-based visual recognition with an OCR abstraction
-- Central automation state machine and recovery handling
-- Rebuilt combat-script interpreter and validator
+- OpenCV-based visual recognition with a replaceable OCR interface
+- Central automation state machine and bounded recovery
+- Rebuilt combat-script parser, validator, and interpreter
 - Modular farming modes sharing common automation services
 - Typed settings, structured logs, run history, and diagnostics
 
-## Development status
+## Current development status
 
-**Stage 0 — Repository bootstrap and migration audit (active)**
+**Stage 0 — Source audit: active. Stage 1 — Native foundation: started.**
 
-The repository is being established as the native successor project. The original application and its shared CV library must be audited before feature migration begins.
+The repository now contains:
+- Native Kotlin/Compose Android application scaffold and initial dashboard.
+- Explicit automation lifecycle reducer with pause, resume, recovery, stop, and failure transitions.
+- Unit tests for lifecycle transitions.
+- Farming-mode identifiers and a Generic start-state resolver with tests.
+- Android CI workflow for unit tests and debug APK assembly.
+- Source audits covering the original app, 13 farming modes, combat command baseline, exact legacy CV library services, Android lifecycle integration, and image asset inventory.
 
-See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for the staged roadmap, architecture decisions, and acceptance criteria. The initial findings from the upstream source review are recorded in [docs/LEGACY_SOURCE_AUDIT.md](docs/LEGACY_SOURCE_AUDIT.md), with the mode-by-mode first-pass inventory in [docs/FARMING_MODE_MIGRATION_MATRIX.md](docs/FARMING_MODE_MIGRATION_MATRIX.md) the legacy command baseline in [docs/COMBAT_SCRIPT_COMPATIBILITY.md](docs/COMBAT_SCRIPT_COMPATIBILITY.md), and the Android permission/service review in [docs/ANDROID_SERVICE_LIFECYCLE_AUDIT.md](docs/ANDROID_SERVICE_LIFECYCLE_AUDIT.md).
+The initial CI attempts exposed and helped fix build configuration/test issues. A successful full build and APK artifact are not yet confirmed. No game-control services or live automation paths have been implemented.
+
+## Project documentation
+
+- [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Legacy source audit](docs/LEGACY_SOURCE_AUDIT.md)
+- [Farming mode migration matrix](docs/FARMING_MODE_MIGRATION_MATRIX.md)
+- [Combat script compatibility](docs/COMBAT_SCRIPT_COMPATIBILITY.md)
+- [Android service lifecycle audit](docs/ANDROID_SERVICE_LIFECYCLE_AUDIT.md)
+- [Legacy image asset inventory](docs/LEGACY_IMAGE_ASSET_INVENTORY.md)
+- [Android build baseline](docs/ANDROID_BUILD_BASELINE.md)
+- [Generic farming vertical slice](docs/GENERIC_VERTICAL_SLICE.md)
 
 ## Engineering principles
 
@@ -38,7 +55,8 @@ See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for the staged roadmap,
 4. Use bounded recovery and stop safely when the current state is unknown.
 5. Do not claim a feature is working until it has been built and tested.
 6. Keep diagnostics sufficient to explain failed automation runs.
+7. Do not copy upstream source or image assets until reuse rights are clear.
 
-## Project status
+## Project status boundaries
 
-This repository currently contains the initial project documentation. Application code, builds, and runtime behavior have not yet been implemented or verified.
+The dashboard is intentionally non-operational until the capture, vision, input, and automation services are implemented. No APK or live farming capability is being presented as ready.
