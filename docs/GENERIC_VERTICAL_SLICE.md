@@ -141,3 +141,10 @@ The mode:
 - has no retry loop and no direct Android input.
 
 The port contract requires each transition to be verified against the expected next screen. Fake-port tests and CI unit tests pass in https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804451760. No concrete Android game-control port is implemented.
+
+
+## 9. Verified visual action primitive
+
+A reusable `VerifiedVisualActionExecutor` is now in the vision layer. It locates a target template, dispatches one fresh-frame tap, and waits for a newer frame containing the expected postcondition template. It returns typed failures and never retries.
+
+This is the intended primitive for a future concrete `GenericModePort`, but no Generic action catalog or game-specific template set is currently available. The state machine remains fake-port tested only.
