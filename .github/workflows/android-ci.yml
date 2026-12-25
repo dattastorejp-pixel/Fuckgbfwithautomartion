@@ -66,6 +66,46 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew assembleDebug
 
+      - name: Verify APK and 16 KB native alignment
+        run: |
+          set -euo pipefail
+          ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
+          TEMP_DIR="$(mktemp -d)"
+          shopt -s nullglob
+          APKS=(app/build/outputs/apk/debug/*.apk)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "No debug APKs were produced."
+            exit 1
+          fi
+
+          for APK in "${APKS[@]}"; do
+            echo "Checking APK alignment: $APK"
+            "$ZIPALIGN" -c -P 16 -v 4 "$APK"
+
+            for ABI in arm64-v8a x86_64; do
+              if unzip -Z1 "$APK" | grep -q "^lib/$ABI/"; then
+                ABI_DIR="$TEMP_DIR/$(basename "$APK" .apk)-$ABI"
+                mkdir -p "$ABI_DIR"
+                unzip -q "$APK" "lib/$ABI/*.so" -d "$ABI_DIR"
+
+                while IFS= read -r -d '' LIBRARY; do
+                  ALIGNMENTS="$(readelf -lW "$LIBRARY" | awk '$1 == "LOAD" { print $NF }')"
+                  if [ -z "$ALIGNMENTS" ]; then
+                    echo "No LOAD segments found in $LIBRARY"
+                    exit 1
+                  fi
+                  for ALIGNMENT in $ALIGNMENTS; do
+                    VALUE=$((ALIGNMENT))
+                    if [ "$VALUE" -lt 16384 ]; then
+                      echo "16 KB ELF alignment failure: $LIBRARY has $ALIGNMENT"
+                      exit 1
+                    fi
+                  done
+                done < <(find "$ABI_DIR/lib/$ABI" -type f -name '*.so' -print0)
+              fi
+            done
+          done
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
