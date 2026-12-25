@@ -228,3 +228,16 @@ CI verification: parser and validator compile, their unit tests pass, and the de
 - `tweetbackup` is always rejected while the Twitter integration remains deferred.
 
 This validator does not inspect live battle state and does not authorize taps. The future interpreter must still require fresh detections and verify every action's postcondition.
+
+
+### Gated interpreter and execution-port contract
+
+The first typed interpreter now exists in `combat/CombatScriptInterpreter.kt`:
+- validates the entire script before making any port call;
+- routes turn headers to an explicit bounded turn-wait operation;
+- routes waits through a pause/stop-aware execution gate;
+- dispatches all other typed commands through an injected execution port;
+- stops on timeout, unknown screen state, recoverable failure, fatal failure, or user stop;
+- never retries an ambiguous action automatically.
+
+The port contract explicitly requires a verified postcondition before returning `Verified`; Android gesture completion alone is insufficient. No concrete game-control port is implemented, so this interpreter currently cannot tap or control Granblue Fantasy. Fake-port tests cover ordering and fail-closed outcomes.
