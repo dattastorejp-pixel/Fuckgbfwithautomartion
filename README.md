@@ -29,7 +29,7 @@ The project will preserve useful existing behavior while replacing fragile infra
 The repository contains:
 - Native Kotlin/Compose application scaffold and dashboard.
 - Explicit automation lifecycle reducer with pause, resume, recovery, stop, and failure transitions.
-- Farming-mode identifiers and Generic start-state resolver.
+- Farming-mode identifiers, Generic start-state resolver, and one-cycle Generic mode state machine behind a verified-action port.
 - MediaProjection foreground service with user consent, frame queue, resize handling, and bounded frame retrieval.
 - Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
 - Initial OpenCV multi-scale template matcher with frame metadata propagation into validated input targets.
