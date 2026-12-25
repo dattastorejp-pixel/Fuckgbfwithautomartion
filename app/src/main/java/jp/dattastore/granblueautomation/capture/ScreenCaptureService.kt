@@ -1,5 +1,6 @@
 package jp.dattastore.granblueautomation.capture
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -98,7 +99,7 @@ class ScreenCaptureService : Service() {
 
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Int.MIN_VALUE)
         val resultData = intent.readResultData()
-        if (resultCode != RESULT_OK || resultData == null) {
+        if (resultCode != Activity.RESULT_OK || resultData == null) {
             publishStatus(CaptureStatus.ERROR, "Screen-capture permission data was missing or invalid.")
             stopSelf()
             return
@@ -372,6 +373,7 @@ class ScreenCaptureService : Service() {
             frameChannel.close()
             isRunning = false
         }
+        stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
