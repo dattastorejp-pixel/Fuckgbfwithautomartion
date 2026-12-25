@@ -105,3 +105,15 @@ The first OpenCV-backed detector is now present:
 The template bitmaps are injected and are not yet bundled because upstream asset reuse rights remain unresolved. No game-screen detector can classify a real screen until permission-cleared template assets are supplied and calibrated.
 
 Tests cover recognized entries, unknown/ambiguous screens, missing templates, and matcher failures. CI verification is tracked in the build baseline.
+
+
+## 7. Capture-to-recognition pipeline
+
+A bounded `VisionPipeline` now orchestrates the injected frame source, Generic detector, and OCR engine:
+- consumes a latest-frame/conflated source;
+- performs matching and OCR before emitting a single observation;
+- carries frame timestamp, dimensions, and rotation through the result;
+- recycles the transferred screenshot Bitmap on all normal/error/cancellation paths;
+- applies a minimum processing interval and closes OCR clients when stopped.
+
+This pipeline does not own or call AccessibilityService. It is not yet bound to the Android capture service lifecycle, and the template assets remain external/injected. The Generic mode still cannot execute farming actions.
