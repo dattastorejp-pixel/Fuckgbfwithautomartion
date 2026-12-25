@@ -25,14 +25,21 @@ data class GenericScreenRecognition(
     val controlMatches: Map<GenericControl, VisionMatchResult>,
 )
 
+interface GenericScreenDetector {
+    suspend fun detect(
+        frame: CapturedFrame,
+        templates: Map<GenericControl, GenericControlTemplate>,
+    ): GenericScreenRecognition
+}
+
 class GenericStartScreenDetector(
     private val visionEngine: OpenCvVisionEngine,
-) {
+) : GenericScreenDetector {
     /**
      * Runs template matching off the main thread. A missing template or matcher failure is
      * UNAVAILABLE, never ABSENT, so a partial scan cannot authorize a farming path.
      */
-    suspend fun detect(
+    override suspend fun detect(
         frame: CapturedFrame,
         templates: Map<GenericControl, GenericControlTemplate>,
     ): GenericScreenRecognition = withContext(Dispatchers.Default) {
