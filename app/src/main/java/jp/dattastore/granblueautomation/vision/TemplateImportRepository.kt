@@ -8,7 +8,7 @@ class TemplateImportRepository(
     private val contentResolver: ContentResolver,
     private val store: TemplateAssetStore,
 ) {
-    fun importPng(
+    fun importImage(
         uri: Uri,
         id: String,
         minConfidence: Double = OpenCvVisionEngine.DEFAULT_MIN_CONFIDENCE,
