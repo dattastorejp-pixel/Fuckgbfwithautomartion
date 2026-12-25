@@ -109,8 +109,8 @@ private fun DashboardScreen(
                     )
                 }
                 Text(
-                    text = "Farming and game input remain disabled until the vision, input, " +
-                        "and automation engines are implemented.",
+                    text = "Farming remains disabled until vision recognition and the automation coordinator " +
+                        "are implemented. The gesture service is not wired to farming.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
