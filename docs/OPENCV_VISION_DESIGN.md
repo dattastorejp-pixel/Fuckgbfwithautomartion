@@ -137,3 +137,12 @@ CI verification for the bounded URI image importer:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805781544
 
 The importer compiles and packages. ContentResolver access, decode limits, and app-private persistence still need on-device validation.
+
+
+## Dashboard import flow
+
+The dashboard now exposes Import/Replace actions for the three Generic entry templates. It uses Android's document picker, imports the selected image through `TemplateImportRepository`, updates the app-private catalog, and displays imported/missing status. The UI instructs the user to crop each control before import; no automatic crop editor exists yet.
+
+Build verification: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51806326470
+
+The picker/import flow has not yet been exercised on a physical device.
