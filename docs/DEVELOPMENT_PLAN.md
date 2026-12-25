@@ -432,3 +432,7 @@ Generic template adapter CI:
 - [x] APK zip alignment and 16 KB ELF checks pass.
 
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805442920
+
+
+- [x] Add a bounded URI-based image import repository for user-supplied template images.
+- [ ] Add the actual document picker and crop/region editor UI.
