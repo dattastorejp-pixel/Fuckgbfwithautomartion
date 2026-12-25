@@ -96,3 +96,77 @@ The exact tag `1.1.15` shared-library README describes service capabilities but 
 - ImageUtils screenshot ownership, image conversion, and OpenCV resource lifecycle.
 
 These remain open Stage 0 audit tasks. No legacy implementation is being copied into the new repository.
+
+
+## 6. Exact shared-library 1.1.15 implementation findings
+
+The exact `1.1.15` tag source tree was located and the following files were inspected:
+- `MediaProjectionService.kt`
+- `MyAccessibilityService.kt`
+- `BotService.kt`
+- `ImageUtils.kt`
+
+### MediaProjectionService
+
+Verified behavior:
+- Creates an `ImageReader` at the real display width/height with `RGBA_8888` and a two-image buffer.
+- Creates a `VirtualDisplay` and tracks device rotation, releasing/recreating the display on orientation change.
+- Converts the latest `ImageReader.acquireLatestImage()` frame into a Bitmap using pixel/row stride and row padding, then closes the acquired Image.
+- Starts itself in the foreground with a persistent notification and starts BotService after MediaProjection consent data is received.
+- Handles a MediaProjection stop callback by releasing the virtual display, disabling orientation monitoring, stopping BotService, nulling the projection, and posting a React Native EventBus event.
+- Uses `START_NOT_STICKY`.
+
+Migration decision:
+- Preserve the capability, not this service implementation.
+- Implement a serialized capture session with explicit permission grant, foreground-service lifecycle, projection callback, orientation/size changes, frame timestamp, frame ownership, and deterministic cleanup.
+- Expose frame-unavailable as a bounded result. Never let a caller spin forever waiting for a frame.
+- Keep all capture resources (Image, Bitmap, native Mats) under explicit ownership and release rules.
+- Replace the EventBus-to-React-Native status path with typed service state.
+
+### MyAccessibilityService
+
+Verified behavior:
+- Keeps a static service instance and checks service availability through running-service enumeration.
+- Uses accessibility events to detect EditText nodes and paste a queued string using ACTION_SET_TEXT on Android O+, with clipboard fallback on older Android.
+- Dispatches tap, scroll, and swipe gestures.
+- Randomizes tap positions using the dimensions of a named template asset, falling back to a 25x25 region if the asset is missing.
+- Gesture helpers use blocking coroutine delays via `runBlocking`.
+
+Migration decision:
+- Do not use a static service instance as an unchecked global. Expose a bound/observable connection state and fail clearly when disconnected.
+- Use asynchronous gesture completion callbacks and return structured dispatch results.
+- Do not block a calling thread with `runBlocking` for gesture delays; use cancellable suspending operations.
+- Text entry must be an explicit, one-shot request scoped to the intended field. Avoid globally shared mutable `textToPaste`.
+- Do not log pasted contents such as raid room codes.
+- Keep accessibility actions minimal and clearly disclosed to the user.
+
+### ImageUtils
+
+Verified behavior:
+- Uses OpenCV `matchTemplate` with `TM_CCOEFF_NORMED` by default and supports scaled matching and multi-match search.
+- Reads confidence/custom-scale/debug settings from SharedPreferences.
+- Contains hardcoded device profile checks for 1080p, 720p, and a specific 1600x2560 tablet.
+- Obtains screenshots through MediaProjectionService.
+- If a screenshot is unavailable, `getBitmaps()` and `getSourceScreenshot()` retry in `while` loops, issuing swipes to try to generate a new frame.
+- Includes template image loading, pixel search, wait-for-template-vanish, and Tesseract initialization/OCR support.
+
+Migration decision:
+- Keep OpenCV as a candidate CV engine and preserve the useful concepts of confidence thresholds, multi-scale matching, and all-match detection.
+- Replace hardcoded device profiles with calibrated frame dimensions and normalized regions.
+- Introduce a frame provider contract and a structured detection result.
+- Make frame acquisition bounded and cancellable; a missing screenshot must never cause an unbounded swipe/retry loop.
+- Add native OpenCV resource cleanup and image ownership tests.
+- Evaluate OCR separately; the 1.1.15 library contains Tesseract initialization and OCR, while the host app also directly declares ML Kit 18.0.2. The new app should use one selected OCR provider behind an interface rather than inheriting both paths by default.
+
+### BotService
+
+Verified behavior:
+- Owns the legacy floating start/stop overlay.
+- Handles touch/drag behavior for the floating control.
+- Registers for exception events and routes status/exception notifications through the legacy event bus.
+- Includes optional Discord notification handling.
+
+Migration decision:
+- The floating overlay is not a core requirement for the first native release. Prefer an in-app control surface plus foreground notification action.
+- Keep diagnostics and notification responsibilities separate from job execution.
+- Defer Discord notifications.
