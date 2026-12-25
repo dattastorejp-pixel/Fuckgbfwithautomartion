@@ -320,3 +320,14 @@ Still open:
 - [ ] Supply permission-cleared and calibrated control templates.
 - [ ] Add a screen-state classifier and post-action transition verifier.
 - [ ] Build a fake input port and Generic mode state machine before any live input wiring.
+
+
+### Combat script parser foundation
+
+- [x] Define typed command models and line-numbered parse diagnostics.
+- [x] Parse audited command families with exact token matching and strict slot validation.
+- [x] Handle comments and dot-chained commands, including decimal wait arguments.
+- [x] Reject malformed/unknown commands and out-of-range or excessive waits before any execution.
+- [ ] Expand parser compatibility tests against a verified legacy script corpus.
+- [ ] Implement semantic validation against current battle/screen evidence.
+- [ ] Implement a fake input port and deterministic combat interpreter state machine.
