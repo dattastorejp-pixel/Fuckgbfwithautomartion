@@ -375,3 +375,13 @@ Still open: implement the actual vision-backed port and prove every combat actio
 - [x] Keep Coop return/cleanup separate and only after verified victory plus loot.
 - [x] Add fake-port tests for all three paths and important stop conditions.
 - [ ] Implement a concrete vision-backed port after the required templates and postcondition detectors are available.
+
+
+Generic mode foundation CI:
+- [x] One-cycle Generic state machine and fake-port tests pass.
+- [x] Debug APK assembles with the Generic mode foundation.
+- [x] APK zip alignment and 16 KB ELF checks pass.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804451760
+
+Still open: real templates, vision-backed port, verified transitions, and controlled device tests.
