@@ -389,7 +389,6 @@ class ScreenCaptureService : Service() {
                     ocrEngine = MlKitOcrEngine(),
                     onObservation = { observation -> publishVisionObservation(observation) },
                 )
-                terminalMessage = startupMessage
                 publishVisionState("ACTIVE", startupMessage)
                 pipeline.run()
             } catch (error: CancellationException) {
@@ -425,7 +424,7 @@ class ScreenCaptureService : Service() {
             GenericStartResolution.Unknown -> "Unknown"
         }
         val ocrText = when (val result = observation.ocr) {
-            is OcrResult.Success -> result.lines.joinToString("\\n") { it.text }.take(MAX_OCR_PREVIEW_CHARS)
+            is OcrResult.Success -> result.lines.joinToString("\n") { it.text }.take(MAX_OCR_PREVIEW_CHARS)
             is OcrResult.Failure -> result.reason
         }
         val lineCount = (observation.ocr as? OcrResult.Success)?.lines?.size ?: 0
