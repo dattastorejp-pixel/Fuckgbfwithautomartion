@@ -91,5 +91,11 @@ jobs:
           git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
           if ! git diff --cached --quiet; then
             git commit -m "build: add Gradle wrapper"
-            git push
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git fetch --unshallow origin main
+            else
+              git fetch origin main
+            fi
+            git rebase origin/main
+            git push origin HEAD:main
           fi
