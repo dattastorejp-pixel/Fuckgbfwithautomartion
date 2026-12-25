@@ -124,3 +124,10 @@ CI verification for the user-supplied template store:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805147417
 
 The store compiles and packages successfully. Its file I/O, Bitmap lifecycle, and catalog recovery behavior have not yet been exercised on device.
+
+
+## User image import
+
+`vision/TemplateImportRepository.kt` accepts a user-selected image URI, checks image dimensions/pixel count before decoding, and imports it into the app-private store as a PNG. The input Bitmap is recycled after the store writes it.
+
+The repository does not itself launch a picker or crop an image. A future UI must let the user select a screenshot crop, assign a template ID, and review the confidence/search region before saving.
