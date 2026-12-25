@@ -308,3 +308,15 @@ Still open:
 - [ ] Validate recognition quality on permission-cleared Japanese and English game screenshots.
 - [ ] Connect capture, template matching, and OCR through a bounded backpressure-aware vision pipeline.
 - [ ] Implement screen-state classification and post-action verification.
+
+
+### Stage 2 additional progress — Generic recognition pipeline
+
+- [x] Add OpenCV-backed detection for the three documented Generic entry controls.
+- [x] Distinguish PRESENT, ABSENT, and UNAVAILABLE evidence; incomplete detector coverage cannot authorize a path.
+- [x] Add tests for positive matches, missing templates, matcher failures, unknown states, and ambiguous states.
+- [x] Add a bounded latest-frame pipeline that runs Generic matching and OCR, preserves frame metadata, and recycles transferred Bitmaps.
+- [ ] Bind the pipeline to the MediaProjection service lifecycle and expose explicit start/stop status.
+- [ ] Supply permission-cleared and calibrated control templates.
+- [ ] Add a screen-state classifier and post-action transition verifier.
+- [ ] Build a fake input port and Generic mode state machine before any live input wiring.
