@@ -51,16 +51,17 @@ class OpenCvVisionEngine {
                     return VisionMatchResult.Failure("Search region does not intersect the screenshot.")
                 }
 
-            searchView = sourceGray.submat(
+            val searchMat = sourceGray.submat(
                 CvRect(region.x, region.y, region.width, region.height),
             )
+            searchView = searchMat
 
             var bestMatch: TemplateMatch? = null
             for (scale in scaleFactors.distinct().sorted()) {
                 val scaledWidth = (templateGray.cols() * scale).roundToInt()
                 val scaledHeight = (templateGray.rows() * scale).roundToInt()
                 if (scaledWidth <= 0 || scaledHeight <= 0) continue
-                if (scaledWidth > searchView.cols() || scaledHeight > searchView.rows()) continue
+                if (scaledWidth > searchMat.cols() || scaledHeight > searchMat.rows()) continue
 
                 val resizedTemplate = Mat()
                 val response = Mat()
@@ -75,7 +76,7 @@ class OpenCvVisionEngine {
                         interpolation,
                     )
                     Imgproc.matchTemplate(
-                        searchView,
+                        searchMat,
                         resizedTemplate,
                         response,
                         Imgproc.TM_CCOEFF_NORMED,
@@ -105,7 +106,7 @@ class OpenCvVisionEngine {
                 }
             }
 
-            return bestMatch?.let(VisionMatchResult::Found) ?: VisionMatchResult.NotFound
+            return bestMatch?.let { VisionMatchResult.Found(it) } ?: VisionMatchResult.NotFound
         } catch (error: LinkageError) {
             return VisionMatchResult.Failure("OpenCV native call failed: ${error.javaClass.simpleName}")
         } catch (error: Exception) {
