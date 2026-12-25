@@ -77,7 +77,7 @@ class CombatScriptParser(
             return invalid("Malformed turn header; expected 'Turn N:'.")
         }
 
-        val segments = line.split('.').map(String::trim)
+        val segments = splitSegments(line)
         val first = segments.first()
 
         CHARACTER_SLOT.matchEntire(first)?.let { match ->
@@ -234,6 +234,25 @@ class CombatScriptParser(
             return invalid("Wait duration exceeds the ${limits.maxWaitSeconds}-second limit.")
         }
         return seconds
+    }
+
+    private fun splitSegments(line: String): List<String> {
+        val segments = mutableListOf<String>()
+        var depth = 0
+        var segmentStart = 0
+
+        line.forEachIndexed { index, character ->
+            when (character) {
+                '(' -> depth++
+                ')' -> if (depth > 0) depth--
+                '.' -> if (depth == 0) {
+                    segments += line.substring(segmentStart, index).trim()
+                    segmentStart = index + 1
+                }
+            }
+        }
+        segments += line.substring(segmentStart).trim()
+        return segments
     }
 
     private fun stripComment(line: String): String {
