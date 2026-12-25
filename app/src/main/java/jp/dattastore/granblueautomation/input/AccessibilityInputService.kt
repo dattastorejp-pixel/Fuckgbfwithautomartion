@@ -2,16 +2,21 @@ package jp.dattastore.granblueautomation.input
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
-import android.graphics.Path
 import android.content.Context
 import android.content.Intent
+import android.graphics.Path
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface InputResult {
     data object Completed : InputResult
@@ -24,6 +29,9 @@ class AccessibilityInputService : AccessibilityService() {
     @Volatile
     var isConnected: Boolean = false
         private set
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val gestureMutex = Mutex()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -40,7 +48,7 @@ class AccessibilityInputService : AccessibilityService() {
         // No ongoing accessibility feedback is used.
     }
 
-    override fun onUnbind(intent: android.content.Intent?): Boolean {
+    override fun onUnbind(intent: Intent?): Boolean {
         isConnected = false
         AccessibilityServiceRegistry.detach(this)
         publishConnectionState()
@@ -58,54 +66,24 @@ class AccessibilityInputService : AccessibilityService() {
         target: InputTarget,
         timeoutMillis: Long = DEFAULT_GESTURE_TIMEOUT_MS,
     ): InputResult {
-        val (width, height) = currentScreenSize()
-        val validation = validateInputTarget(
-            point = target.point,
-            frameTimestampNanos = target.frameTimestampNanos,
-            nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos(),
-            screenWidth = width,
-            screenHeight = height,
-        )
-        if (validation is InputTargetValidation.Invalid) {
-            return InputResult.Rejected(validation.reason)
-        }
-
         val path = Path().apply {
             moveTo(target.point.x.toFloat(), target.point.y.toFloat())
         }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, TAP_DURATION_MS))
             .build()
-        return dispatch(gesture, timeoutMillis)
+        return dispatch(
+            gesture = gesture,
+            points = listOf(target.point),
+            frameTimestampNanos = target.frameTimestampNanos,
+            timeoutMillis = timeoutMillis,
+        )
     }
 
     suspend fun swipe(
         target: SwipeTarget,
         timeoutMillis: Long = DEFAULT_GESTURE_TIMEOUT_MS,
     ): InputResult {
-        val now = SystemClock.elapsedRealtimeNanos()
-        val (width, height) = currentScreenSize()
-        val startValidation = validateInputTarget(
-            point = target.start,
-            frameTimestampNanos = target.frameTimestampNanos,
-            nowElapsedRealtimeNanos = now,
-            screenWidth = width,
-            screenHeight = height,
-        )
-        if (startValidation is InputTargetValidation.Invalid) {
-            return InputResult.Rejected(startValidation.reason)
-        }
-        val endValidation = validateInputTarget(
-            point = target.end,
-            frameTimestampNanos = target.frameTimestampNanos,
-            nowElapsedRealtimeNanos = now,
-            screenWidth = width,
-            screenHeight = height,
-        )
-        if (endValidation is InputTargetValidation.Invalid) {
-            return InputResult.Rejected(endValidation.reason)
-        }
-
         val path = Path().apply {
             moveTo(target.start.x.toFloat(), target.start.y.toFloat())
             lineTo(target.end.x.toFloat(), target.end.y.toFloat())
@@ -113,38 +91,76 @@ class AccessibilityInputService : AccessibilityService() {
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, SWIPE_DURATION_MS))
             .build()
-        return dispatch(gesture, timeoutMillis)
+        return dispatch(
+            gesture = gesture,
+            points = listOf(target.start, target.end),
+            frameTimestampNanos = target.frameTimestampNanos,
+            timeoutMillis = timeoutMillis,
+        )
     }
 
     private suspend fun dispatch(
         gesture: GestureDescription,
+        points: List<ScreenPoint>,
+        frameTimestampNanos: Long,
         timeoutMillis: Long,
     ): InputResult {
-        if (!isConnected) {
-            return InputResult.Rejected("Accessibility service is disconnected.")
-        }
         if (timeoutMillis <= 0L) {
             return InputResult.Rejected("Gesture timeout must be positive.")
         }
 
         val result = withTimeoutOrNull(timeoutMillis) {
-            suspendCancellableCoroutine { continuation ->
-                val accepted = dispatchGesture(
-                    gesture,
-                    object : GestureResultCallback() {
-                        override fun onCompleted(gestureDescription: GestureDescription?) {
-                            if (continuation.isActive) continuation.resume(InputResult.Completed)
+            gestureMutex.lock()
+            try {
+                if (!isConnected) {
+                    return@withTimeoutOrNull InputResult.Rejected("Accessibility service is disconnected.")
+                }
+
+                val (width, height) = currentScreenSize()
+                val now = SystemClock.elapsedRealtimeNanos()
+                for (point in points) {
+                    val validation = validateInputTarget(
+                        point = point,
+                        frameTimestampNanos = frameTimestampNanos,
+                        nowElapsedRealtimeNanos = now,
+                        screenWidth = width,
+                        screenHeight = height,
+                    )
+                    if (validation is InputTargetValidation.Invalid) {
+                        return@withTimeoutOrNull InputResult.Rejected(validation.reason)
+                    }
+                }
+
+                suspendCancellableCoroutine { continuation ->
+                    mainHandler.post {
+                        if (!continuation.isActive) return@post
+                        if (!isConnected) {
+                            continuation.resume(
+                                InputResult.Rejected("Accessibility service disconnected before dispatch."),
+                            )
+                            return@post
                         }
 
-                        override fun onCancelled(gestureDescription: GestureDescription?) {
-                            if (continuation.isActive) continuation.resume(InputResult.Cancelled)
+                        val accepted = dispatchGesture(
+                            gesture,
+                            object : GestureResultCallback() {
+                                override fun onCompleted(gestureDescription: GestureDescription?) {
+                                    if (continuation.isActive) continuation.resume(InputResult.Completed)
+                                }
+
+                                override fun onCancelled(gestureDescription: GestureDescription?) {
+                                    if (continuation.isActive) continuation.resume(InputResult.Cancelled)
+                                }
+                            },
+                            mainHandler,
+                        )
+                        if (!accepted && continuation.isActive) {
+                            continuation.resume(InputResult.Rejected("Android rejected the gesture request."))
                         }
-                    },
-                    null,
-                )
-                if (!accepted && continuation.isActive) {
-                    continuation.resume(InputResult.Rejected("Android rejected the gesture request."))
+                    }
                 }
+            } finally {
+                gestureMutex.unlock()
             }
         }
         return result ?: InputResult.TimedOut
