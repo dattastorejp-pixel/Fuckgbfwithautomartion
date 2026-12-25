@@ -32,7 +32,12 @@ fun GranblueAutomationApp(
     accessibilityConnected: Boolean,
     importedTemplateIds: Set<String>,
     templateMessage: String,
+    visionPreviewStatus: String,
+    visionPreviewMessage: String,
+    visionOcrText: String,
     onImportTemplate: (String) -> Unit,
+    onStartVisionPreview: () -> Unit,
+    onStopVisionPreview: () -> Unit,
     onRequestScreenCapture: () -> Unit,
     onStopScreenCapture: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
@@ -48,7 +53,12 @@ fun GranblueAutomationApp(
                 accessibilityConnected = accessibilityConnected,
                 importedTemplateIds = importedTemplateIds,
                 templateMessage = templateMessage,
+                visionPreviewStatus = visionPreviewStatus,
+                visionPreviewMessage = visionPreviewMessage,
+                visionOcrText = visionOcrText,
                 onImportTemplate = onImportTemplate,
+                onStartVisionPreview = onStartVisionPreview,
+                onStopVisionPreview = onStopVisionPreview,
                 onRequestScreenCapture = onRequestScreenCapture,
                 onStopScreenCapture = onStopScreenCapture,
                 onOpenAccessibilitySettings = onOpenAccessibilitySettings,
@@ -200,6 +210,15 @@ private fun DashboardScreen(
             onImportTemplate = onImportTemplate,
         )
 
+        RecognitionPreviewCard(
+            captureActive = captureActive,
+            status = visionPreviewStatus,
+            message = visionPreviewMessage,
+            ocrText = visionOcrText,
+            onStart = onStartVisionPreview,
+            onStop = onStopVisionPreview,
+        )
+
         Text("First-release modules", style = MaterialTheme.typography.titleLarge)
         FeatureCard(
             title = "Farming",
@@ -291,6 +310,55 @@ private data class GenericTemplateRow(
     val id: String,
     val label: String,
 )
+
+
+@Composable
+private fun RecognitionPreviewCard(
+    captureActive: Boolean,
+    status: String,
+    message: String,
+    ocrText: String,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) {
+    val previewActive = status == "ACTIVE" || status == "STARTING" || status == "STOPPING"
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Recognition preview", style = MaterialTheme.typography.titleMedium)
+            Text(status, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(message, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onStart,
+                    enabled = captureActive && !previewActive,
+                ) {
+                    Text("Start preview")
+                }
+                OutlinedButton(
+                    onClick = onStop,
+                    enabled = status == "ACTIVE" || status == "STARTING",
+                ) {
+                    Text("Stop preview")
+                }
+            }
+            Text("OCR output", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = ocrText.ifBlank { "No OCR text received yet." },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 8,
+            )
+            Text(
+                "Recognition runs inside the capture service. It does not tap or control the game.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
 
 @Composable
 private fun FeatureCard(
