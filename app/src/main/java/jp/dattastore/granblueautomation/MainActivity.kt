@@ -11,6 +11,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,12 +23,19 @@ import jp.dattastore.granblueautomation.capture.ScreenCaptureService
 import jp.dattastore.granblueautomation.input.AccessibilityInputService
 import jp.dattastore.granblueautomation.input.AccessibilityServiceRegistry
 import jp.dattastore.granblueautomation.ui.GranblueAutomationApp
+import jp.dattastore.granblueautomation.vision.TemplateAssetStore
+import jp.dattastore.granblueautomation.vision.TemplateImportRepository
+import jp.dattastore.granblueautomation.farming.generic.GenericTemplateIds
 
 class MainActivity : ComponentActivity() {
     private var captureStatus by mutableStateOf(CaptureStatus.IDLE)
     private var captureMessage by mutableStateOf("Screen capture has not been started.")
     private var accessibilityConnected by mutableStateOf(false)
+    private var importedTemplateIds by mutableStateOf<Set<String>>(emptySet())
+    private var templateMessage by mutableStateOf("No user templates imported yet.")
+    private var selectedTemplateId: String? = null
     private var receiverRegistered = false
+    private lateinit var templateAssetStore: TemplateAssetStore
 
     private val capturePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -54,6 +65,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val templatePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val templateId = selectedTemplateId
+        selectedTemplateId = null
+        if (uri == null || templateId == null) {
+            templateMessage = "Template import cancelled."
+            return@registerForActivityResult
+        }
+
+        lifecycleScope.launch {
+            templateMessage = "Importing $templateId..."
+            val result = withContext(Dispatchers.IO) {
+                TemplateImportRepository(contentResolver, templateAssetStore)
+                    .importImage(uri, templateId)
+            }
+            if (result.isSuccess) {
+                importedTemplateIds = importedTemplateIds + templateId
+                templateMessage = "Imported $templateId. The image is stored privately on this device."
+            } else {
+                templateMessage = "Import failed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+            }
+        }
+    }
+
     private val captureStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -73,12 +109,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        templateAssetStore = TemplateAssetStore(this)
+        refreshTemplateCatalog()
         refreshCaptureState()
         setContent {
             GranblueAutomationApp(
                 captureStatus = captureStatus,
                 captureMessage = captureMessage,
                 accessibilityConnected = accessibilityConnected,
+                importedTemplateIds = importedTemplateIds,
+                templateMessage = templateMessage,
+                onImportTemplate = ::openTemplatePicker,
                 onRequestScreenCapture = ::requestScreenCapture,
                 onStopScreenCapture = ::stopScreenCapture,
                 onOpenAccessibilitySettings = ::openAccessibilitySettings,
@@ -113,6 +154,23 @@ class MainActivity : ComponentActivity() {
             receiverRegistered = false
         }
         super.onStop()
+    }
+
+    private fun openTemplatePicker(templateId: String) {
+        selectedTemplateId = templateId
+        templatePickerLauncher.launch(arrayOf("image/*"))
+    }
+
+    private fun refreshTemplateCatalog() {
+        val report = templateAssetStore.load()
+        importedTemplateIds = report.catalog.ids()
+        report.catalog.close()
+        templateMessage = report.issues.takeIf { it.isNotEmpty() }?.joinToString("; ")
+            ?: if (importedTemplateIds.isEmpty()) {
+                "No user templates imported yet. Import tightly cropped controls to enable screen detection."
+            } else {
+                "Loaded ${importedTemplateIds.size} user template(s) from private app storage."
+            }
     }
 
     private fun requestScreenCapture() {
