@@ -187,3 +187,22 @@ The implementation compiled and passed CI unit tests/assembleDebug in run:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51798650976
 
 This verifies build integration only. Device-specific consent, capture correctness, resizing, system stop, and memory behavior remain unverified. Accessibility input has not yet been implemented.
+
+
+## 8. New native AccessibilityService implementation
+
+The native app now declares `AccessibilityInputService` with `BIND_ACCESSIBILITY_SERVICE` and an XML configuration that enables gestures but explicitly disables accessibility-window-content retrieval.
+
+The implementation:
+- Requires the user to enable the service manually in Android Settings.
+- Uses a weak-reference registry for the system-bound service.
+- Accepts only timestamped input targets.
+- Rejects stale (>750 ms), future, or out-of-bounds targets.
+- Serializes gestures and rechecks target freshness immediately before dispatch.
+- Marshals dispatch to the main thread and returns completed/cancelled/rejected/timed-out results.
+- Does not scrape the accessibility tree, paste text, or issue global navigation actions.
+
+The code and 14-test project suite pass CI in:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799709132
+
+The service is not yet wired to a vision detector or farming mode, and physical-device behavior remains unverified.
