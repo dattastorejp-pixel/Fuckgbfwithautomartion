@@ -365,3 +365,13 @@ Combat interpreter CI verification:
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804052488
 
 Still open: implement the actual vision-backed port and prove every combat action's postcondition on device.
+
+
+### Generic mode state-machine foundation
+
+- [x] Implement the three documented Generic entry paths behind a typed port.
+- [x] Make the mode one-cycle; keep run counts/progress in the outer job controller.
+- [x] Stop on AP unknown, failed transitions, and unknown combat outcomes.
+- [x] Keep Coop return/cleanup separate and only after verified victory plus loot.
+- [x] Add fake-port tests for all three paths and important stop conditions.
+- [ ] Implement a concrete vision-backed port after the required templates and postcondition detectors are available.
