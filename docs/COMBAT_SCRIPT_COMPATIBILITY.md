@@ -218,3 +218,13 @@ The parser:
 `tweetbackup` is represented as a typed command only; its external Twitter integration remains deferred. Parsing does not prove that a command is safe or currently available on screen. A separate validator and interpreter must enforce screen-state, consumable, and action preconditions before execution.
 
 CI verification for the current parser commit is pending.
+
+
+### Static command policy validator
+
+`combat/CombatScriptValidator.kt` adds a separate validation pass:
+- Consumables are rejected unless the caller explicitly sets `allowConsumables=true` after the user's script/job authorization.
+- `requestbackup` is accepted only for Raid workflows with an available backup provider.
+- `tweetbackup` is always rejected while the Twitter integration remains deferred.
+
+This validator does not inspect live battle state and does not authorize taps. The future interpreter must still require fresh detections and verify every action's postcondition.
