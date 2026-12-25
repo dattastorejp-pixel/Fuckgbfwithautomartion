@@ -52,3 +52,8 @@ Source commit: `2b37f4b3aaa57b0aef1e68653337cd94c0387800`
 - Debug APK artifact ID: `17855610706`.
 
 This verifies dependency resolution and APK packaging. It does not prove that Google Play services has downloaded the OCR models or that recognition quality is sufficient on a device.
+
+
+## Pipeline integration
+
+The OCR engine is now invoked by `VisionPipeline` after the Generic template scan. OCR and template matching share the same captured frame and timestamp. The pipeline owns and recycles the screenshot Bitmap only after both engines finish. OCR remains observational and does not independently authorize any game input.
