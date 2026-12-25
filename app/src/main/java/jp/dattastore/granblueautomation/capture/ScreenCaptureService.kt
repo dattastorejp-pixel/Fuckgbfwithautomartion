@@ -141,10 +141,12 @@ class ScreenCaptureService : Service() {
 
                 override fun onCapturedContentResize(width: Int, height: Int) {
                     if (width <= 0 || height <= 0) return
-                    if (virtualDisplay == null) {
-                        pendingResize = width to height
-                    } else {
-                        resizeCapture(width, height)
+                    synchronized(this@ScreenCaptureService) {
+                        if (virtualDisplay == null) {
+                            pendingResize = width to height
+                        } else {
+                            resizeCapture(width, height)
+                        }
                     }
                 }
             }
