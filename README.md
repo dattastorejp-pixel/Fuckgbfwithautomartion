@@ -44,6 +44,7 @@ The native project has a committed Gradle 9.8.1 wrapper. Wrapper-based CI has pa
 - [Combat script compatibility](docs/COMBAT_SCRIPT_COMPATIBILITY.md)
 - [Android service lifecycle audit](docs/ANDROID_SERVICE_LIFECYCLE_AUDIT.md)
 - [MediaProjection capture design](docs/MEDIA_PROJECTION_DESIGN.md)
+- [Accessibility input design](docs/ACCESSIBILITY_INPUT_DESIGN.md)
 - [Legacy image asset inventory](docs/LEGACY_IMAGE_ASSET_INVENTORY.md)
 - [Android build baseline](docs/ANDROID_BUILD_BASELINE.md)
 - [Generic farming vertical slice](docs/GENERIC_VERTICAL_SLICE.md)
