@@ -47,3 +47,13 @@ Unit tests cover:
 - No physical-device gesture tests yet.
 
 The input service is a primitive, not an autonomous game controller. Until vision and the automation coordinator are implemented, it is not wired to farming.
+
+
+## Build verification — source committed, CI passed
+
+The service, registry, manifest configuration, dashboard settings shortcut, and four target-validation unit tests compiled successfully in:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799709132
+
+The run passed `./gradlew testDebugUnitTest` and `./gradlew assembleDebug`. This verifies source/build integration only; the service has not yet been enabled or exercised on a physical device.
+
+Important semantic boundary: `InputResult.Completed` means Android completed the gesture dispatch. It does not prove the game registered the tap/swipe. The automation coordinator must verify the expected post-action screen state before proceeding.
