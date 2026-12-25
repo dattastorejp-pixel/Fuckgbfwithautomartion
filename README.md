@@ -34,7 +34,7 @@ The repository now contains:
 - Android CI workflow for unit tests and debug APK assembly.
 - Source audits covering the original app, 13 farming modes, combat command baseline, exact legacy CV library services, Android lifecycle integration, and image asset inventory.
 
-The native project has a committed Gradle 9.8.1 wrapper. Wrapper-based CI has passed all 10 unit tests and assembled/uploaded a debug APK. A user-consented MediaProjection foreground service and dashboard controls have now been added in source; their latest build is being checked by CI. The APK has not been installed or runtime-tested on a device. No game-control input, vision matching, or farming automation is implemented.
+The native project has a committed Gradle 9.8.1 wrapper. Wrapper-based CI has passed all 10 unit tests and assembled/uploaded a debug APK. A user-consented MediaProjection foreground service and dashboard controls are implemented and pass wrapper-based CI unit tests and debug APK assembly. The capture flow has not been tested on a physical device. Accessibility input, vision matching, combat execution, and farming automation are not implemented yet.
 
 ## Project documentation
 
