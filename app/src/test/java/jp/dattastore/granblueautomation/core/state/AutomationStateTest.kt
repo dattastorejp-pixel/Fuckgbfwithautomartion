@@ -54,6 +54,22 @@ class AutomationStateTest {
     }
 
     @Test
+    fun pauseDuringRecoveryResumesRecoveryBeforeReturningToWork() {
+        var state = AutomationState(phase = AutomationPhase.COMBAT)
+
+        state = reduceAutomationState(state, AutomationEvent.RecoveryRequired)!!
+        state = reduceAutomationState(state, AutomationEvent.Pause)!!
+        assertEquals(AutomationPhase.PAUSED, state.phase)
+        assertEquals(AutomationPhase.COMBAT, state.recoveryReturnTo)
+
+        state = reduceAutomationState(state, AutomationEvent.Resume)!!
+        assertEquals(AutomationPhase.RECOVERING, state.phase)
+
+        state = reduceAutomationState(state, AutomationEvent.RecoverySucceeded)!!
+        assertEquals(AutomationPhase.COMBAT, state.phase)
+    }
+
+    @Test
     fun invalidTransitionIsRejected() {
         val state = AutomationState(phase = AutomationPhase.IDLE)
 
