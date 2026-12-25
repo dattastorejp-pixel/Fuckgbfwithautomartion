@@ -24,7 +24,7 @@ The project will preserve useful existing behavior while replacing fragile infra
 
 ## Current development status
 
-**Stage 0 — Source audit: active. Stage 1 — Native foundation: build-verified. Stage 2 — Capture/input and initial OpenCV matcher: build-verified, device verification pending.**
+**Stage 0 — Source audit: active. Stage 1 — Native foundation: build-verified. Stage 2 — Capture/input, OpenCV matcher, and Latin/Japanese OCR foundations: build-verified, device verification pending.**
 
 The repository contains:
 - Native Kotlin/Compose application scaffold and dashboard.
@@ -33,12 +33,13 @@ The repository contains:
 - MediaProjection foreground service with user consent, frame queue, resize handling, and bounded frame retrieval.
 - Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
 - Initial OpenCV multi-scale template matcher with frame metadata propagation into validated input targets.
+- ML Kit OCR foundation for Latin and Japanese text, returning line boxes and source-frame metadata.
 - Unit tests for lifecycle, Generic entry-state resolution, input-target validation, and vision geometry.
 
 **Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass:
-https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51801494665
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51802078008
 
-The APK has not been installed or tested on a physical device. Capture and gesture services are not yet connected through a vision pipeline or farming coordinator. OCR, screen-state classification, combat execution, and live farming are not implemented.
+The APK has not been installed or tested on a physical device. Capture, OpenCV, and OCR are not yet connected through a bounded vision pipeline or farming coordinator. Screen-state classification, combat execution, and live farming are not implemented.
 
 ## Project documentation
 
@@ -50,6 +51,7 @@ The APK has not been installed or tested on a physical device. Capture and gestu
 - [MediaProjection capture design](docs/MEDIA_PROJECTION_DESIGN.md)
 - [Accessibility input design](docs/ACCESSIBILITY_INPUT_DESIGN.md)
 - [OpenCV vision design](docs/OPENCV_VISION_DESIGN.md)
+- [OCR design](docs/OCR_DESIGN.md)
 - [Legacy image asset inventory](docs/LEGACY_IMAGE_ASSET_INVENTORY.md)
 - [Android build baseline](docs/ANDROID_BUILD_BASELINE.md)
 - [Generic farming vertical slice](docs/GENERIC_VERTICAL_SLICE.md)
