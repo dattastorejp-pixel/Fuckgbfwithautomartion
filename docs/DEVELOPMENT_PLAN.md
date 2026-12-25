@@ -355,3 +355,13 @@ Still no physical-device test or live game automation.
 - [x] Validate the entire script before the first execution-port call.
 - [x] Stop immediately on unknown state or any non-success outcome; no blind retry.
 - [ ] Implement a concrete vision-backed combat port only after combat templates and postcondition checks are available.
+
+
+Combat interpreter CI verification:
+- [x] Gated interpreter, static validator, parser, and fake-port tests pass the unit-test task.
+- [x] Debug APK assembles with the interpreter foundation.
+- [x] APK zip alignment and 16 KB ELF checks pass.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804052488
+
+Still open: implement the actual vision-backed port and prove every combat action's postcondition on device.
