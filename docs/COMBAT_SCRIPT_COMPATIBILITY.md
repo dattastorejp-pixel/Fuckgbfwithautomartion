@@ -217,7 +217,7 @@ The parser:
 
 `tweetbackup` is represented as a typed command only; its external Twitter integration remains deferred. Parsing does not prove that a command is safe or currently available on screen. A separate validator and interpreter must enforce screen-state, consumable, and action preconditions before execution.
 
-CI verification for the current parser commit is pending.
+CI verification: parser and validator compile, their unit tests pass, and the debug APK assembles in https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51803629257.
 
 
 ### Static command policy validator
