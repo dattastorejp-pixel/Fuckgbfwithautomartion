@@ -158,3 +158,9 @@ The adapter `GenericTemplateCatalog.kt` maps these app-private template IDs into
 - `generic.play_again`
 
 Missing entries remain absent from the detector input and therefore resolve as UNAVAILABLE, not ABSENT. No default or guessed template images are generated.
+
+
+CI verification for the Generic template catalog adapter:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805442920
+
+The adapter and existing Generic detection tests pass the project unit-test task and debug APK assembly. No real template crops have been imported or calibrated.
