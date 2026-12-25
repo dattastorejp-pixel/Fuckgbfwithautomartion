@@ -146,3 +146,47 @@ The shared library repository contains a GPL-3.0 license. The original app repos
 ## Current status
 
 Stage 0 is active. Initial source/build/configuration/combat/vision inspection is complete enough to establish the architecture decisions above. No legacy application code or assets have been copied into this project. No Android implementation or APK has been produced yet.
+
+
+## 9. Second-pass lifecycle and combat-script findings
+
+### Farming lifecycle
+
+The inspected `Game.start()` method:
+- Validates summon selection for most farming modes.
+- Optionally runs a home-screen calibration test.
+- Checks that the AccessibilityService is alive before continuing.
+- Logs the selected mode and farming target.
+- Connects the Twitter room finder when the selected mode is Raid.
+- Runs a mode-specific `start()` method repeatedly while `itemAmountFarmed < itemAmount`.
+- Applies a configured rest delay between runs.
+
+The mode classes therefore rely on shared mutable state in `Game` to update progress and access configuration, vision, combat, and input helpers.
+
+**Migration decision:** Replace the implicit shared mutable loop with a run controller that owns a typed `FarmingJob`, progress events, cancellation, and a mode result. Each mode should return an explicit outcome such as completed, retryable failure, unrecoverable failure, or user-stopped. No mode should be able to leave the central controller spinning indefinitely.
+
+### Combat script structure
+
+The inspected `startCombatMode()` method confirms a line-oriented script interpreter. It:
+- Uses an optional script override or the configured default combat script.
+- Lowercases commands and supports whole-line comments beginning with `//` or `#`, plus inline comment stripping.
+- Uses `turn...` commands to control turn blocks.
+- Recognizes character selectors `character1` through `character4`, with dot-separated skill subcommands.
+- Includes commands for backup requests, healing items, summons, quick summons, Semi Auto, Full Auto, enemy targeting, attack, attack-back, back, reload, wait, manual attack/reload repetition, end-turn, and exit.
+- Automatically transitions to auto attack or manual attack/reload behavior after processing the script, depending on script flags and auto-mode state.
+
+This is a verified partial grammar inventory, not yet a complete command specification. Individual skill, summon, target, and wait argument grammars still require detailed extraction.
+
+**Migration decision:** Build a tokenizer/parser that produces typed commands and reports unknown or malformed commands before execution. Preserve comment and legacy syntax compatibility through parser tests. Do not implement the old permissive `contains(...)` dispatch as the new parser: command recognition should be exact and unambiguous.
+
+### Additional source-level risk to investigate
+
+In the inspected legacy interpreter, the out-of-turn command handling branch for `enablefullauto` appears to evaluate the `fullAuto` property rather than invoking `enableFullAuto()`. This looks like a potential no-op, but its practical effect and intended script semantics must be confirmed before deciding whether it is a legacy bug to fix or a compatibility behavior to preserve.
+
+## 10. Shared library API and licensing gate
+
+The current shared-library source tree contains dedicated implementations for `ImageUtils`, `MyAccessibilityService`, `MediaProjectionService`, and `BotService`. Its current README describes the library's service lifecycle, capture, CV, OCR, input, overlay, notification, logging, and integration responsibilities.
+
+The original application pins library 1.1.15, whereas the current shared-library repository documents a later 3.2.6 release and newer Android build tooling. We have not yet verified the exact source/API surface of tag 1.1.15; current-main source is not a substitute for that version.
+
+**Gate:** No source copying, dependency adoption, or asset copying from either upstream repository until applicable licensing and permission are clear. The shared library's GPL-3.0 license is verified. The original application root LICENSE path was not found in the inspected default branch, so its code and assets must be treated as having unclear reuse rights pending confirmation. We can continue independent architectural analysis and write original implementation code, but should not transplant unlicensed source or assets.
