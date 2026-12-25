@@ -15,7 +15,7 @@ The project will preserve useful existing behavior while replacing fragile infra
 ## Core systems planned
 
 - MediaProjection-based screen capture
-- AccessibilityService-based input
+- Gesture-only AccessibilityService input
 - OpenCV-based visual recognition with a replaceable OCR interface
 - Central automation state machine and bounded recovery
 - Rebuilt combat-script parser, validator, and interpreter
@@ -24,17 +24,20 @@ The project will preserve useful existing behavior while replacing fragile infra
 
 ## Current development status
 
-**Stage 0 — Source audit: active. Stage 1 — Native foundation: started.**
+**Stage 0 — Source audit: active. Stage 1 — Native foundation: build-verified. Stage 2 — Capture/input foundation: implemented in source, device verification pending.**
 
-The repository now contains:
-- Native Kotlin/Compose Android application scaffold and initial dashboard.
+The repository contains:
+- Native Kotlin/Compose application scaffold and dashboard.
 - Explicit automation lifecycle reducer with pause, resume, recovery, stop, and failure transitions.
-- Unit tests for lifecycle transitions.
-- Farming-mode identifiers and a Generic start-state resolver with tests.
-- Android CI workflow for unit tests and debug APK assembly.
-- Source audits covering the original app, 13 farming modes, combat command baseline, exact legacy CV library services, Android lifecycle integration, and image asset inventory.
+- Farming-mode identifiers and Generic start-state resolver.
+- MediaProjection foreground service with user consent, frame queue, resize handling, and bounded frame retrieval.
+- Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
+- Unit tests for lifecycle, Generic entry-state resolution, and input-target validation.
 
-The native project has a committed Gradle 9.8.1 wrapper. Wrapper-based CI has passed all 10 unit tests and assembled/uploaded a debug APK. A user-consented MediaProjection foreground service and dashboard controls are implemented and pass wrapper-based CI unit tests and debug APK assembly. The capture flow has not been tested on a physical device. Accessibility input, vision matching, combat execution, and farming automation are not implemented yet.
+**Latest CI:** all 14 unit tests pass and the debug APK assembles successfully:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799709132
+
+The APK has not been installed or tested on a physical device. Capture and gesture services are not yet connected to a vision engine or farming coordinator. Combat execution, OCR, OpenCV recognition, and live farming are not implemented.
 
 ## Project documentation
 
@@ -61,4 +64,4 @@ The native project has a committed Gradle 9.8.1 wrapper. Wrapper-based CI has pa
 
 ## Project status boundaries
 
-The dashboard is intentionally non-operational until the capture, vision, input, and automation services are implemented. No APK or live farming capability is being presented as ready.
+The dashboard does not start farming. Gesture primitives are not wired to game automation; every future action must originate from a fresh recognized screen target and be verified by a post-action screen state. No live farming capability is being presented as ready.
