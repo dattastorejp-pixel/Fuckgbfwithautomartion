@@ -44,9 +44,15 @@ The first CI build reached Android resource/AAR metadata validation and reported
 
 ## Verification status
 
-The project files have been committed to GitHub, but no Gradle build has yet been run in a local or CI environment. The Gradle wrapper scripts/JAR have not yet been generated. Treat the scaffold as source committed, not build-verified.
+CI has executed Gradle builds:
+- First attempt reached AAR metadata validation and correctly identified the Compose artifacts' compileSdk 37 requirement; the project and SDK install were updated.
+- The next attempt passed AAR metadata validation and compiled the main app Kotlin sources, then exposed stale test references to the previous lifecycle-model property name. Those test assertions have been corrected.
+- A subsequent CI run is pending/in progress for the corrected source.
 
-Next build task:
-1. Generate the official Gradle wrapper using Gradle 9.8.1.
-2. Run `testDebugUnitTest` and `assembleDebug`.
-3. Fix all compile/test failures before adding platform services.
+No successful unit-test run or APK artifact has yet been confirmed. The Gradle wrapper scripts/JAR have not yet been generated. Treat the scaffold as source committed, not build-verified.
+
+Next build tasks:
+1. Confirm `testDebugUnitTest` succeeds.
+2. Confirm `assembleDebug` succeeds and retrieve the CI artifact.
+3. Generate and commit the official Gradle wrapper using Gradle 9.8.1.
+4. Install and launch the app on a device/emulator before claiming runtime verification.
