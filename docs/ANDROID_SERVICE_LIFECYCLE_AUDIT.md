@@ -170,3 +170,20 @@ Migration decision:
 - The floating overlay is not a core requirement for the first native release. Prefer an in-app control surface plus foreground notification action.
 - Keep diagnostics and notification responsibilities separate from job execution.
 - Defer Discord notifications.
+
+
+## 7. New native capture implementation
+
+The new project now contains:
+- `capture/ScreenCaptureService.kt`
+- `capture/CaptureModels.kt`
+- Activity Result consent flow in `MainActivity.kt`
+- Compose start/stop capture controls in the dashboard
+- Manifest foreground-service permissions and declaration
+
+The service uses a foreground notification, one projection session/VirtualDisplay, callback-driven cleanup, ImageReader RGBA frames, a conflated latest-frame channel, and a bounded suspend frame wait. Dropped frames are recycled; a consumer owns any Bitmap it receives.
+
+The implementation compiled and passed CI unit tests/assembleDebug in run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51798650976
+
+This verifies build integration only. Device-specific consent, capture correctness, resizing, system stop, and memory behavior remain unverified. Accessibility input has not yet been implemented.
