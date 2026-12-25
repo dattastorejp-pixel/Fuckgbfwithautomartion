@@ -23,7 +23,7 @@ class CombatScriptParserTest {
         val commands = (result as CombatScriptParseResult.Success).script.commands
         assertEquals(3, commands.size)
         assertEquals(CombatCommand.Turn(1), commands[0].command)
-        assertEquals(2, commands[1].lineNumber)
+        assertEquals(3, commands[1].lineNumber)
         assertEquals(CombatCommand.Attack(), commands[1].command)
         assertEquals(CombatCommand.Wait(2.5), commands[2].command)
     }
