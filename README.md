@@ -24,7 +24,7 @@ The project will preserve useful existing automation behavior while replacing fr
 
 ## Development status
 
-**Stage 0 — Repository bootstrap and migration audit**
+**Stage 0 — Repository bootstrap and migration audit (active)**
 
 The repository is being established as the native successor project. The original application and its shared CV library must be audited before feature migration begins.
 
