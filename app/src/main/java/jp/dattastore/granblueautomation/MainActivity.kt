@@ -233,7 +233,9 @@ class MainActivity : ComponentActivity() {
             ScreenCaptureService.VISION_PREFERENCE_STATUS,
             "STOPPED",
         ) ?: "STOPPED"
-        visionPreviewStatus = if (!ScreenCaptureService.isRunning && savedStatus == "ACTIVE") {
+        visionPreviewStatus = if (!ScreenCaptureService.isRunning &&
+            savedStatus in setOf("ACTIVE", "STARTING", "STOPPING")
+        ) {
             "STOPPED"
         } else {
             savedStatus
@@ -300,5 +302,10 @@ class MainActivity : ComponentActivity() {
             CaptureStatus.valueOf(statusName ?: CaptureStatus.IDLE.name)
         }.getOrDefault(CaptureStatus.ERROR)
         captureMessage = message ?: "Screen-capture state changed."
+        if (captureStatus == CaptureStatus.STOPPED || captureStatus == CaptureStatus.ERROR) {
+            visionPreviewStatus = "STOPPED"
+            visionPreviewMessage = "Screen capture ended; recognition preview is off."
+            visionOcrText = ""
+        }
     }
 }
