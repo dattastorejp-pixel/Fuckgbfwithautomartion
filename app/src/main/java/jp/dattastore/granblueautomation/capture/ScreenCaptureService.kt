@@ -35,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import jp.dattastore.granblueautomation.farming.generic.GenericControl
 import jp.dattastore.granblueautomation.farming.generic.GenericStartResolution
@@ -355,8 +356,13 @@ class ScreenCaptureService : Service() {
             publishVisionState("ERROR", "Start screen capture before recognition preview.")
             return
         }
-        if (visionJob?.isActive == true) {
-            publishVisionState("ACTIVE", "Recognition preview is already running.")
+        if (visionJob != null) {
+            val message = if (visionJob?.isActive == true) {
+                "Recognition preview is already running."
+            } else {
+                "Recognition preview is still stopping; wait before restarting."
+            }
+            publishVisionState(if (visionJob?.isActive == true) "ACTIVE" else "STOPPING", message)
             return
         }
 
@@ -398,8 +404,9 @@ class ScreenCaptureService : Service() {
                 terminalMessage = "Recognition preview failed: ${error.javaClass.simpleName}"
             } finally {
                 catalog?.close()
+                val completedJob = currentCoroutineContext()[Job]
                 synchronized(this@ScreenCaptureService) {
-                    if (visionJob?.isActive != true) visionJob = null
+                    if (visionJob === completedJob) visionJob = null
                 }
                 if (isRunning) {
                     publishVisionState(terminalStatus, terminalMessage)
@@ -411,9 +418,10 @@ class ScreenCaptureService : Service() {
     @Synchronized
     private fun stopVisionPreview() {
         val activeJob = visionJob ?: return
-        visionJob = null
-        activeJob.cancel()
-        publishVisionState("STOPPING", "Stopping recognition preview.")
+        if (activeJob.isActive) {
+            activeJob.cancel()
+            publishVisionState("STOPPING", "Stopping recognition preview.")
+        }
     }
 
     private fun publishVisionObservation(observation: VisionObservation) {
@@ -523,6 +531,7 @@ class ScreenCaptureService : Service() {
 
     override fun onDestroy() {
         stopVisionPreview()
+        publishVisionState("STOPPED", "Capture service stopped; recognition preview is off.")
         visionScope.cancel()
         if (projection != null || imageReader != null || virtualDisplay != null) {
             releaseCaptureResources(stopProjection = true)
