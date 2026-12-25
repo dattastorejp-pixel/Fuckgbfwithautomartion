@@ -22,22 +22,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import jp.dattastore.granblueautomation.capture.CaptureStatus
 import jp.dattastore.granblueautomation.core.state.AutomationPhase
 
 @Composable
-fun GranblueAutomationApp() {
+fun GranblueAutomationApp(
+    captureStatus: CaptureStatus,
+    captureMessage: String,
+    onRequestScreenCapture: () -> Unit,
+    onStopScreenCapture: () -> Unit,
+) {
     MaterialTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            DashboardScreen()
+            DashboardScreen(
+                captureStatus = captureStatus,
+                captureMessage = captureMessage,
+                onRequestScreenCapture = onRequestScreenCapture,
+                onStopScreenCapture = onStopScreenCapture,
+            )
         }
     }
 }
 
 @Composable
-private fun DashboardScreen() {
+private fun DashboardScreen(
+    captureStatus: CaptureStatus,
+    captureMessage: String,
+    onRequestScreenCapture: () -> Unit,
+    onStopScreenCapture: () -> Unit,
+) {
+    val captureActive = captureStatus == CaptureStatus.ACTIVE ||
+        captureStatus == CaptureStatus.STARTING
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -79,13 +98,13 @@ private fun DashboardScreen() {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Engine not connected",
+                        text = "Automation engine not connected",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
-                    text = "The native interface and lifecycle model are being established. " +
-                        "Game capture and input services are not implemented yet.",
+                    text = "Farming and game input remain disabled until the vision, input, " +
+                        "and automation engines are implemented.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,6 +115,40 @@ private fun DashboardScreen() {
                         Text("Stop")
                     }
                 }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Screen capture", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = captureStatus.name.replace('_', ' '),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(captureMessage, style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onRequestScreenCapture,
+                        enabled = !captureActive,
+                    ) {
+                        Text(if (captureStatus == CaptureStatus.ERROR) "Try again" else "Enable capture")
+                    }
+                    OutlinedButton(
+                        onClick = onStopScreenCapture,
+                        enabled = captureActive,
+                    ) {
+                        Text("Stop capture")
+                    }
+                }
+                Text(
+                    text = "Capture only. The app does not tap, swipe, or control the game yet.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -111,9 +164,9 @@ private fun DashboardScreen() {
             status = "Compatibility audit started",
         )
         FeatureCard(
-            title = "Vision and input",
-            description = "Screenshot capture, OpenCV recognition, OCR, and validated accessibility actions.",
-            status = "Not implemented",
+            title = "Vision",
+            description = "OpenCV recognition, OCR, screen-state classification, and calibration.",
+            status = "Capture service added; vision not implemented",
         )
         FeatureCard(
             title = "Diagnostics",
