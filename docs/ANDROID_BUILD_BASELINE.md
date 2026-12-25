@@ -81,3 +81,27 @@ Artifact details:
 The APK was downloaded from the GitHub Actions artifact and identified by the host file utility as an Android package. This verifies compilation and packaging only. It has not been installed or exercised on a physical device/emulator, and it contains no game-control functionality yet.
 
 The CI workflow is now being updated to generate the official Gradle wrapper and use `./gradlew` for subsequent builds.
+
+
+## Gradle wrapper committed and verified — 2026-12-25
+
+The official Gradle wrapper was generated with Gradle 9.8.1, used for the unit-test and APK tasks, and committed to `main`.
+
+Wrapper commit: `5402337ef2d23c24957b252a0e32c613a5bcf26c`
+
+Committed wrapper files:
+- `gradlew`
+- `gradlew.bat`
+- `gradle/wrapper/gradle-wrapper.jar`
+- `gradle/wrapper/gradle-wrapper.properties`
+
+The wrapper-based CI run passed:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51797878142
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK artifact: `granblue-automation-debug`, artifact ID `17853332145`.
+- Extracted APK size: 11,695,315 bytes.
+- Latest APK SHA-256: `e4c883e19f6dd85f8489dbc7855361190d80900fe277d1f981f1496329a4a5da`.
+
+This is still build/packaging verification only. Device installation and runtime behavior have not yet been verified.
