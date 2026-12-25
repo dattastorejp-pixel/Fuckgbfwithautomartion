@@ -123,3 +123,21 @@ CI verification for the detector, evidence resolver, and pipeline source:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51803629257
 
 Unit tests and debug APK assembly passed, including the Generic missing-template and matcher-failure tests. This does not validate actual Granblue screen recognition; template assets and device testing remain open.
+
+
+## 8. One-cycle Generic mode state machine
+
+`farming/generic/GenericFarmingMode.kt` now implements the three documented entry paths behind a `GenericModePort`:
+- Active combat → combat → loot collection.
+- Coop room → start mission → combat → loot → return to room → close daily popup.
+- Loot/results → Play Again → handle popups → check AP → select configured summon → start mission → combat → loot.
+
+The mode:
+- executes one cycle only; the outer farming job owns run counts and target progress;
+- distinguishes AP unavailable from AP unknown;
+- distinguishes victory, no-loot, wipe, timeout, user stop, unknown state, and failure;
+- stops on the first failed/unknown transition;
+- never returns to the Coop room after an unsuccessful or ambiguous combat outcome;
+- has no retry loop and no direct Android input.
+
+The port contract requires each transition to be verified against the expected next screen. Only fake-port tests exist; no concrete Android game-control port is implemented.
