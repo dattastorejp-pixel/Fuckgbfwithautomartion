@@ -39,7 +39,7 @@ The repository contains:
 **Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51802078008
 
-The APK has not been installed or tested on a physical device. Capture, OpenCV, and OCR are not yet connected through a bounded vision pipeline or farming coordinator. Screen-state classification, combat execution, and live farming are not implemented.
+The APK has not been installed or tested on a physical device. A bounded capture-frame-to-OpenCV/OCR observation pipeline now exists in source, but it is not yet owned by the Android service lifecycle or connected to a farming coordinator. Screen-state classification, combat execution, and live farming are not implemented.
 
 ## Project documentation
 
