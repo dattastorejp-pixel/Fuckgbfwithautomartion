@@ -40,7 +40,7 @@ References:
 
 ## SDK adjustment from first CI attempt
 
-The first CI build reached Android resource/AAR metadata validation and reported that the stable Compose BOM resolved AndroidX Compose artifacts requiring compileSdk 37. The app's compile SDK and CI SDK installation were raised from 36 to 37. Target SDK remains 36 deliberately; compile SDK and target SDK are independent settings.
+The first CI build reached Android resource/AAR metadata validation and reported that the stable Compose BOM resolved AndroidX Compose artifacts requiring compileSdk 37. The app's compile SDK and CI SDK installation were raised from 36 to 37. Android 17 (API 37) is published by SDK Manager as package `platforms;android-37.0`; CI installs that exact package and adds the `android-37` directory alias expected by AGP's compileSdk lookup. Target SDK remains 36 deliberately; compile SDK and target SDK are independent settings, so this does not opt the app into API 37 runtime behavior changes.
 
 ## Verification status
 
