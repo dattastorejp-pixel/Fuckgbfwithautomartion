@@ -446,3 +446,13 @@ User image import repository CI:
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805781544
 
 Still open: document picker, crop/region editor, and actual template calibration.
+
+
+### Template import dashboard
+
+- [x] Add document picker actions for Attack, Coop Start, and Play Again template IDs.
+- [x] Display imported/missing state and import feedback.
+- [x] Build and unit-test task pass with the dashboard integration.
+- [ ] Exercise picker, content URI permissions, and persistence on device.
+- [ ] Add on-screen crop/region calibration editor.
+- [ ] Use imported templates in a live recognition preview.
