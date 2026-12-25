@@ -282,3 +282,19 @@ Source commit: `1eb82d47faa7d30a461f0c7bd779fea78ab21d7e`
 - Debug APK artifact ID: `17855987855`.
 
 The Generic catalog adapter compiles and packages. The catalog has no game templates until user-provided crops are imported.
+
+
+## User image import repository build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805781544
+
+Source commit: `d7b113ea2c7012799a75ebef5435c4ac7b42e35d`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17856452896`.
+
+The URI image-import repository compiles and packages. No picker/crop UI or on-device import exercise has been completed.
