@@ -1,0 +1,157 @@
+package jp.dattastore.granblueautomation.input
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+
+sealed interface InputResult {
+    data object Completed : InputResult
+    data object Cancelled : InputResult
+    data object TimedOut : InputResult
+    data class Rejected(val reason: String) : InputResult
+}
+
+class AccessibilityInputService : AccessibilityService() {
+    @Volatile
+    var isConnected: Boolean = false
+        private set
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        isConnected = true
+        AccessibilityServiceRegistry.attach(this)
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Screen understanding comes from MediaProjection + vision, not the accessibility tree.
+    }
+
+    override fun onInterrupt() {
+        // No ongoing accessibility feedback is used.
+    }
+
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        isConnected = false
+        AccessibilityServiceRegistry.detach(this)
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        isConnected = false
+        AccessibilityServiceRegistry.detach(this)
+        super.onDestroy()
+    }
+
+    suspend fun tap(
+        target: InputTarget,
+        timeoutMillis: Long = DEFAULT_GESTURE_TIMEOUT_MS,
+    ): InputResult {
+        val (width, height) = currentScreenSize()
+        val validation = validateInputTarget(
+            point = target.point,
+            frameTimestampNanos = target.frameTimestampNanos,
+            nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos(),
+            screenWidth = width,
+            screenHeight = height,
+        )
+        if (validation is InputTargetValidation.Invalid) {
+            return InputResult.Rejected(validation.reason)
+        }
+
+        val path = Path().apply {
+            moveTo(target.point.x.toFloat(), target.point.y.toFloat())
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, TAP_DURATION_MS))
+            .build()
+        return dispatch(gesture, timeoutMillis)
+    }
+
+    suspend fun swipe(
+        target: SwipeTarget,
+        timeoutMillis: Long = DEFAULT_GESTURE_TIMEOUT_MS,
+    ): InputResult {
+        val now = SystemClock.elapsedRealtimeNanos()
+        val (width, height) = currentScreenSize()
+        val startValidation = validateInputTarget(
+            point = target.start,
+            frameTimestampNanos = target.frameTimestampNanos,
+            nowElapsedRealtimeNanos = now,
+            screenWidth = width,
+            screenHeight = height,
+        )
+        if (startValidation is InputTargetValidation.Invalid) {
+            return InputResult.Rejected(startValidation.reason)
+        }
+        val endValidation = validateInputTarget(
+            point = target.end,
+            frameTimestampNanos = target.frameTimestampNanos,
+            nowElapsedRealtimeNanos = now,
+            screenWidth = width,
+            screenHeight = height,
+        )
+        if (endValidation is InputTargetValidation.Invalid) {
+            return InputResult.Rejected(endValidation.reason)
+        }
+
+        val path = Path().apply {
+            moveTo(target.start.x.toFloat(), target.start.y.toFloat())
+            lineTo(target.end.x.toFloat(), target.end.y.toFloat())
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, SWIPE_DURATION_MS))
+            .build()
+        return dispatch(gesture, timeoutMillis)
+    }
+
+    private suspend fun dispatch(
+        gesture: GestureDescription,
+        timeoutMillis: Long,
+    ): InputResult {
+        if (!isConnected) {
+            return InputResult.Rejected("Accessibility service is disconnected.")
+        }
+        if (timeoutMillis <= 0L) {
+            return InputResult.Rejected("Gesture timeout must be positive.")
+        }
+
+        val result = withTimeoutOrNull(timeoutMillis) {
+            suspendCancellableCoroutine { continuation ->
+                val accepted = dispatchGesture(
+                    gesture,
+                    object : GestureResultCallback() {
+                        override fun onCompleted(gestureDescription: GestureDescription?) {
+                            if (continuation.isActive) continuation.resume(InputResult.Completed)
+                        }
+
+                        override fun onCancelled(gestureDescription: GestureDescription?) {
+                            if (continuation.isActive) continuation.resume(InputResult.Cancelled)
+                        }
+                    },
+                    null,
+                )
+                if (!accepted && continuation.isActive) {
+                    continuation.resume(InputResult.Rejected("Android rejected the gesture request."))
+                }
+            }
+        }
+        return result ?: InputResult.TimedOut
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentScreenSize(): Pair<Int, Int> {
+        val metrics = resources.displayMetrics
+        return metrics.widthPixels to metrics.heightPixels
+    }
+
+    companion object {
+        private const val TAP_DURATION_MS = 80L
+        private const val SWIPE_DURATION_MS = 350L
+        private const val DEFAULT_GESTURE_TIMEOUT_MS = 1_500L
+    }
+}
