@@ -298,3 +298,19 @@ Source commit: `d7b113ea2c7012799a75ebef5435c4ac7b42e35d`
 - Debug APK artifact ID: `17856452896`.
 
 The URI image-import repository compiles and packages. No picker/crop UI or on-device import exercise has been completed.
+
+
+## Template import dashboard build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51806326470
+
+Source commit: `658e4c9eb15da76948dba1082d39c9d732dc55f4`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17856212432`.
+
+The dashboard now offers a document picker for the three Generic entry-control templates. The UI/import code compiles; actual file selection, import, and calibrated recognition have not been tested on device.
