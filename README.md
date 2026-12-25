@@ -34,7 +34,8 @@ The repository contains:
 - Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
 - Initial OpenCV multi-scale template matcher with frame metadata propagation into validated input targets.
 - ML Kit OCR foundation for Latin and Japanese text, returning line boxes and source-frame metadata.
-- Unit tests for lifecycle, Generic entry-state resolution, input-target validation, and vision geometry.
+- Initial strict typed combat-script parser with line-numbered diagnostics and parser tests (latest CI verification pending).
+- Unit tests for lifecycle, Generic entry-state resolution, input-target validation, vision geometry, and combat parsing.
 
 **Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51802078008
