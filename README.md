@@ -24,7 +24,7 @@ The project will preserve useful existing behavior while replacing fragile infra
 
 ## Current development status
 
-**Stage 0 — Source audit: active. Stage 1 — Native foundation: build-verified. Stage 2 — Capture/input foundation: implemented in source, device verification pending.**
+**Stage 0 — Source audit: active. Stage 1 — Native foundation: build-verified. Stage 2 — Capture/input and initial OpenCV matcher: build-verified, device verification pending.**
 
 The repository contains:
 - Native Kotlin/Compose application scaffold and dashboard.
@@ -32,12 +32,13 @@ The repository contains:
 - Farming-mode identifiers and Generic start-state resolver.
 - MediaProjection foreground service with user consent, frame queue, resize handling, and bounded frame retrieval.
 - Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
-- Unit tests for lifecycle, Generic entry-state resolution, and input-target validation.
+- Initial OpenCV multi-scale template matcher with frame metadata propagation into validated input targets.
+- Unit tests for lifecycle, Generic entry-state resolution, input-target validation, and vision geometry.
 
-**Latest CI:** all 14 unit tests pass and the debug APK assembles successfully:
-https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799709132
+**Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51801494665
 
-The APK has not been installed or tested on a physical device. Capture and gesture services are not yet connected to a vision engine or farming coordinator. Combat execution, OCR, OpenCV recognition, and live farming are not implemented.
+The APK has not been installed or tested on a physical device. Capture and gesture services are not yet connected through a vision pipeline or farming coordinator. OCR, screen-state classification, combat execution, and live farming are not implemented.
 
 ## Project documentation
 
