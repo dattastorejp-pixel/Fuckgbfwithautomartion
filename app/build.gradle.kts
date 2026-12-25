@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "jp.dattastore.granblueautomation"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "jp.dattastore.granblueautomation"
