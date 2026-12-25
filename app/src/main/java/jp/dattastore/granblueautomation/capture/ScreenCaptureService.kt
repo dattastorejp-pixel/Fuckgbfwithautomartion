@@ -61,8 +61,13 @@ class ScreenCaptureService : Service() {
 
             try {
                 val frameTimestampNanos = SystemClock.elapsedRealtimeNanos()
+                val frameRotation = currentDisplayRotation()
                 val bitmap = image.toBitmap()
-                val frame = CapturedFrame(bitmap = bitmap, timestampNanos = frameTimestampNanos)
+                val frame = CapturedFrame(
+                    bitmap = bitmap,
+                    timestampNanos = frameTimestampNanos,
+                    displayRotation = frameRotation,
+                )
                 val result = frameChannel.trySend(frame)
                 if (result.isFailure && !bitmap.isRecycled) {
                     bitmap.recycle()
@@ -355,6 +360,12 @@ class ScreenCaptureService : Service() {
             windowManager.defaultDisplay.getRealMetrics(metrics)
             metrics.widthPixels to metrics.heightPixels
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentDisplayRotation(): Int {
+        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return windowManager.defaultDisplay.rotation
     }
 
     private fun Image.toBitmap(): Bitmap {
