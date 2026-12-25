@@ -240,4 +240,4 @@ The first typed interpreter now exists in `combat/CombatScriptInterpreter.kt`:
 - stops on timeout, unknown screen state, recoverable failure, fatal failure, or user stop;
 - never retries an ambiguous action automatically.
 
-The port contract explicitly requires a verified postcondition before returning `Verified`; Android gesture completion alone is insufficient. No concrete game-control port is implemented, so this interpreter currently cannot tap or control Granblue Fantasy. Fake-port tests cover ordering and fail-closed outcomes.
+The port contract explicitly requires a verified postcondition before returning `Verified`; Android gesture completion alone is insufficient. No concrete game-control port is implemented, so this interpreter currently cannot tap or control Granblue Fantasy. Fake-port tests cover ordering and fail-closed outcomes. CI unit tests and debug APK assembly passed with this interpreter in https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804052488.
