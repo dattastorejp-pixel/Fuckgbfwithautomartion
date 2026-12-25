@@ -59,3 +59,31 @@ The service does not:
 ## Verification
 
 Build/unit tests can verify compilation and pure state transitions. Physical-device testing is still required to verify consent UI, Android foreground-service behavior, screen rotation/resize, system stop controls, and actual captured frame contents.
+
+
+## Implementation status — source committed, CI build passed
+
+Implemented:
+- `ScreenCaptureService` as a non-exported MediaProjection foreground service.
+- Explicit consent request from `MainActivity`.
+- Foreground notification with a stop action.
+- Android 14+ foreground-service permission and manifest service type.
+- One VirtualDisplay per projection session.
+- Projection callback registration before VirtualDisplay creation.
+- Resize handling using the existing VirtualDisplay and a replacement ImageReader surface.
+- Conflated latest-frame channel with dropped-frame Bitmap recycling.
+- Bounded `awaitNextFrame(timeoutMillis)` API; consumers own and recycle returned Bitmaps.
+- Explicit UI state updates and stale-session handling after process restart.
+
+Build verification:
+- Wrapper-based CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51798650976
+- Unit tests passed and debug APK assembled successfully.
+
+Not yet verified:
+- User consent flow on a physical Android device.
+- Actual pixel correctness and color/stride handling across device vendors.
+- Rotation and single-app capture resize behavior on hardware.
+- System stop affordance, lock-screen stop, and notification action behavior.
+- Long-running memory use and repeated start/stop cycles.
+
+The service is therefore source-implemented and build-verified, not device-verified.
