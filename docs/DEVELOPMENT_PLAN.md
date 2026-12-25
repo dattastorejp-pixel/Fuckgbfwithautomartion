@@ -436,3 +436,13 @@ CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/run
 
 - [x] Add a bounded URI-based image import repository for user-supplied template images.
 - [ ] Add the actual document picker and crop/region editor UI.
+
+
+User image import repository CI:
+- [x] URI-based bounded image importer compiles and packages.
+- [x] Unit-test task and debug APK assembly pass.
+- [x] APK zip alignment and 16 KB ELF checks pass.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805781544
+
+Still open: document picker, crop/region editor, and actual template calibration.
