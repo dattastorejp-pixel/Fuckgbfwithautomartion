@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Allows Granblue Automation to perform user-authorized taps and swipes. The app uses screen capture and visual recognition; it does not read the accessibility view hierarchy.</string>
+</resources>
