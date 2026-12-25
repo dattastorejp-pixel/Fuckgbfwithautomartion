@@ -121,3 +121,20 @@ Source commit: `5c07917d3253ec0585fc1f908db28b1b75226b9c`
 - APK SHA-256: `37021605d189dda666f4a7326e4bda2c89c517519dddd44fb1e98fda1c97605f`.
 
 This build includes the MediaProjection foreground service and dashboard consent controls. It is not yet installed or runtime-tested on a physical Android device.
+
+
+## Capture lifecycle synchronization build — 2026-12-25
+
+After serializing frame delivery, resize, and cleanup and moving projection-stop handling onto the main thread, wrapper-based CI passed again:
+
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799049380
+
+Source commit: `22a5ff05e79fe561f189a4d8e9438f2a4b498d1a`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- Debug APK artifact ID: `17853557593`.
+- Extracted APK size: 11,711,927 bytes.
+- APK SHA-256: `6f9ab24a7a01996aabe41cf3add83a41d34c57c1e26aabf0074abf3e4cb94245`.
+
+The service remains unverified on physical hardware.
