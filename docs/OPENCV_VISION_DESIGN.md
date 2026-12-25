@@ -100,3 +100,9 @@ The pipeline is not yet started/stopped by the Android service lifecycle or dash
 5. Match an expected postcondition template before returning Verified.
 
 The executor returns distinct target-not-found, input-unavailable, cancelled, timeout, rejected, and unknown-state outcomes. It never retries. Every captured Bitmap is recycled after matching. This primitive is not yet wired into the GenericModePort; action templates and postcondition catalogues are still required.
+
+
+CI verification for the visual action executor:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804779750
+
+Unit tests and debug APK assembly passed. The executor's live OpenCV match → Android gesture → postcondition sequence still needs device testing with actual templates.
