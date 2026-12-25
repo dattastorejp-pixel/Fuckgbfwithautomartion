@@ -424,3 +424,11 @@ Template store CI:
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805147417
 
 Still open: import/crop UI, on-device storage validation, and calibrated template fixtures.
+
+
+Generic template adapter CI:
+- [x] Generic template ID mapping compiles and packages.
+- [x] Unit-test task and debug APK assembly pass.
+- [x] APK zip alignment and 16 KB ELF checks pass.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805442920
