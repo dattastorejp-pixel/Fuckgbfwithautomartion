@@ -19,6 +19,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.os.IBinder
 import android.view.WindowManager
 import android.content.Context
@@ -33,6 +34,7 @@ class ScreenCaptureService : Service() {
     }
 
     private val binder = LocalBinder()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var frameChannel = newFrameChannel()
@@ -49,23 +51,25 @@ class ScreenCaptureService : Service() {
     private var pendingResize: Pair<Int, Int>? = null
 
     private val imageAvailableListener = ImageReader.OnImageAvailableListener { reader ->
-        val image = try {
-            reader.acquireLatestImage()
-        } catch (_: IllegalStateException) {
-            null
-        } ?: return@OnImageAvailableListener
+        synchronized(this@ScreenCaptureService) {
+            val image = try {
+                reader.acquireLatestImage()
+            } catch (_: IllegalStateException) {
+                null
+            } ?: return@OnImageAvailableListener
 
-        try {
-            val bitmap = image.toBitmap()
-            val frame = CapturedFrame(bitmap = bitmap, timestampNanos = image.timestamp)
-            val result = frameChannel.trySend(frame)
-            if (result.isFailure && !bitmap.isRecycled) {
-                bitmap.recycle()
+            try {
+                val bitmap = image.toBitmap()
+                val frame = CapturedFrame(bitmap = bitmap, timestampNanos = image.timestamp)
+                val result = frameChannel.trySend(frame)
+                if (result.isFailure && !bitmap.isRecycled) {
+                    bitmap.recycle()
+                }
+            } catch (error: Exception) {
+                publishStatus(CaptureStatus.ACTIVE, "Capture is active, but a frame could not be decoded: ${error.javaClass.simpleName}")
+            } finally {
+                image.close()
             }
-        } catch (error: Exception) {
-            publishStatus(CaptureStatus.ACTIVE, "Capture is active, but a frame could not be decoded: ${error.javaClass.simpleName}")
-        } finally {
-            image.close()
         }
     }
 
@@ -91,6 +95,7 @@ class ScreenCaptureService : Service() {
         return START_NOT_STICKY
     }
 
+    @Synchronized
     private fun startCapture(intent: Intent) {
         if (projection != null) {
             publishStatus(CaptureStatus.ACTIVE, "Screen capture is already active.")
@@ -126,10 +131,12 @@ class ScreenCaptureService : Service() {
 
             val callback = object : MediaProjection.Callback() {
                 override fun onStop() {
-                    releaseCaptureResources(stopProjection = false)
-                    publishStatus(CaptureStatus.STOPPED, "Screen capture was stopped by Android or the user.")
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
+                    mainHandler.post {
+                        releaseCaptureResources(stopProjection = false)
+                        publishStatus(CaptureStatus.STOPPED, "Screen capture was stopped by Android or the user.")
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
                 }
 
                 override fun onCapturedContentResize(width: Int, height: Int) {
@@ -233,6 +240,7 @@ class ScreenCaptureService : Service() {
         }
     }
 
+    @Synchronized
     private fun resizeCapture(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
         if (width == captureWidth && height == captureHeight) return
@@ -274,6 +282,7 @@ class ScreenCaptureService : Service() {
         stopSelf()
     }
 
+    @Synchronized
     private fun releaseCaptureResources(stopProjection: Boolean) {
         val activeProjection = projection
         val activeCallback = projectionCallback
