@@ -12,7 +12,7 @@ enum class CaptureStatus {
 
 /**
  * The caller owns [bitmap] after receiving a frame and must recycle it when finished.
- * timestampNanos uses the ImageReader Image timestamp clock.
+ * timestampNanos is sampled from SystemClock.elapsedRealtimeNanos when the frame is received.
  */
 data class CapturedFrame(
     val bitmap: Bitmap,
