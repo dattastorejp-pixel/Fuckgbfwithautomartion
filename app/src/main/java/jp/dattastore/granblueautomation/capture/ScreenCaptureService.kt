@@ -19,7 +19,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
-import android.os.SystemClock
 import android.view.WindowManager
 import android.content.Context
 import android.content.pm.ServiceInfo
@@ -71,7 +70,6 @@ class ScreenCaptureService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        isRunning = true
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
