@@ -3,7 +3,11 @@ package jp.dattastore.granblueautomation.input
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -25,6 +29,7 @@ class AccessibilityInputService : AccessibilityService() {
         super.onServiceConnected()
         isConnected = true
         AccessibilityServiceRegistry.attach(this)
+        publishConnectionState()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -38,12 +43,14 @@ class AccessibilityInputService : AccessibilityService() {
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         isConnected = false
         AccessibilityServiceRegistry.detach(this)
+        publishConnectionState()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         isConnected = false
         AccessibilityServiceRegistry.detach(this)
+        publishConnectionState()
         super.onDestroy()
     }
 
@@ -145,11 +152,29 @@ class AccessibilityInputService : AccessibilityService() {
 
     @Suppress("DEPRECATION")
     private fun currentScreenSize(): Pair<Int, Int> {
-        val metrics = resources.displayMetrics
-        return metrics.widthPixels to metrics.heightPixels
+        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = windowManager.maximumWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val metrics = android.util.DisplayMetrics()
+            windowManager.defaultDisplay.getRealMetrics(metrics)
+            metrics.widthPixels to metrics.heightPixels
+        }
+    }
+
+    private fun publishConnectionState() {
+        sendBroadcast(
+            Intent(ACTION_STATE_CHANGED)
+                .setPackage(packageName)
+                .putExtra(EXTRA_CONNECTED, isConnected),
+        )
     }
 
     companion object {
+        const val ACTION_STATE_CHANGED = "jp.dattastore.granblueautomation.input.ACCESSIBILITY_STATE_CHANGED"
+        const val EXTRA_CONNECTED = "accessibility_connected"
+
         private const val TAP_DURATION_MS = 80L
         private const val SWIPE_DURATION_MS = 350L
         private const val DEFAULT_GESTURE_TIMEOUT_MS = 1_500L
