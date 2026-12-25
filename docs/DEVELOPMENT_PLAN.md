@@ -414,3 +414,13 @@ Device-level matching, gesture dispatch, and postcondition verification remain o
 - [x] Load catalog entries with explicit diagnostics and deterministic Bitmap cleanup.
 - [ ] Add a user-facing screenshot crop/import/calibration workflow.
 - [ ] Populate Generic controls from permission-cleared screenshots and test their confidence thresholds.
+
+
+Template store CI:
+- [x] Versioned app-private template store compiles and packages.
+- [x] Unit-test task and debug APK assembly pass.
+- [x] APK zip alignment and 16 KB ELF checks pass.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805147417
+
+Still open: import/crop UI, on-device storage validation, and calibrated template fixtures.
