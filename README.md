@@ -32,7 +32,7 @@ The repository contains:
 - Farming-mode identifiers, Generic start-state resolver, and one-cycle Generic mode state machine behind a verified-action port.
 - MediaProjection foreground service with user consent, frame queue, resize handling, and bounded frame retrieval.
 - Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
-- Initial OpenCV multi-scale template matcher, verified visual action primitive requiring a fresh-frame postcondition, and app-private store for user-supplied template crops.
+- Initial OpenCV multi-scale template matcher, verified visual action primitive requiring a fresh-frame postcondition, and app-private store/import repository for user-supplied template images.
 - ML Kit OCR foundation for Latin and Japanese text, returning line boxes and source-frame metadata.
 - Initial strict typed combat-script parser, static policy validator, and gated interpreter contract (no concrete game-control port yet).
 - Unit tests for lifecycle, Generic entry-state resolution, input-target validation, vision geometry, and combat parsing.
