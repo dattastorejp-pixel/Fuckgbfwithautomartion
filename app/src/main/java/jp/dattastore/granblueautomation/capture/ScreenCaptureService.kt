@@ -62,7 +62,7 @@ class ScreenCaptureService : Service() {
                 bitmap.recycle()
             }
         } catch (error: Exception) {
-            publishStatus(CaptureStatus.ERROR, "Could not convert a captured frame: ${error.javaClass.simpleName}")
+            publishStatus(CaptureStatus.ACTIVE, "Capture is active, but a frame could not be decoded: ${error.javaClass.simpleName}")
         } finally {
             image.close()
         }
