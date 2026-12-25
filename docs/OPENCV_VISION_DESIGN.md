@@ -106,3 +106,15 @@ CI verification for the visual action executor:
 https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804779750
 
 Unit tests and debug APK assembly passed. The executor's live OpenCV match → Android gesture → postcondition sequence still needs device testing with actual templates.
+
+
+## User-supplied template catalogue
+
+`vision/TemplateAssetStore.kt` adds an app-private store for independently supplied PNG template crops:
+- validates template IDs and confidence thresholds;
+- stores images and a versioned JSON catalogue under app-private files;
+- optionally stores a bounded search region;
+- reports missing/corrupt entries rather than silently inventing defaults;
+- exposes a closeable loaded catalogue that recycles its Bitmaps.
+
+No legacy assets are copied or shipped. A UI/import flow for cropping screenshots and saving templates is still not implemented; the store currently provides the storage contract for that future workflow.
