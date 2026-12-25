@@ -9,7 +9,7 @@ class CombatScriptValidatorTest {
 
     @Test
     fun blocksConsumablesWithoutExplicitAuthorization() {
-        val script = parsed("usegreenpotion.target(1)\nusefulllelixir")
+        val script = parsed("usegreenpotion.target(1)\nusefullelixir")
         val result = validator.validate(script)
 
         assertTrue(result is CombatScriptValidationResult.Rejected)
@@ -20,7 +20,7 @@ class CombatScriptValidatorTest {
 
     @Test
     fun allowsConsumablesOnlyWhenExplicitlyAuthorized() {
-        val script = parsed("usegreenpotion.target(1)\nusefulllelixir")
+        val script = parsed("usegreenpotion.target(1)\nusefullelixir")
         val result = validator.validate(
             script,
             CombatValidationContext(allowConsumables = true),
