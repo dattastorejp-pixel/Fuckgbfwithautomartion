@@ -50,6 +50,9 @@ class TemplateAssetStore(context: Context) {
         if (!minConfidence.isFinite() || minConfidence !in 0.0..1.0) {
             return Result.failure(IllegalArgumentException("Confidence must be between 0 and 1."))
         }
+        if (searchRegion != null && (searchRegion.width <= 0 || searchRegion.height <= 0)) {
+            return Result.failure(IllegalArgumentException("Search region dimensions must be positive."))
+        }
         if (!directory.exists() && !directory.mkdirs()) {
             return Result.failure(IllegalStateException("Could not create the template directory."))
         }
