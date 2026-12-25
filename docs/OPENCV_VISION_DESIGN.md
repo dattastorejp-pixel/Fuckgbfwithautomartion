@@ -88,3 +88,15 @@ The pipeline:
 - Emits observations only; it has no input-service dependency and cannot tap the game.
 
 The pipeline is not yet started/stopped by the Android service lifecycle or dashboard. The application still needs a coordinator that owns capture binding, pipeline coroutine scope, template loading, and safe shutdown.
+
+
+## Verified visual action primitive
+
+`vision/VerifiedVisualActionExecutor.kt` now provides a generic one-tap workflow:
+1. Match a target template on a fresh captured frame.
+2. Convert the match center into a timestamped InputTarget.
+3. Ask the AccessibilityService to dispatch the tap.
+4. Wait for a newer screenshot.
+5. Match an expected postcondition template before returning Verified.
+
+The executor returns distinct target-not-found, input-unavailable, cancelled, timeout, rejected, and unknown-state outcomes. It never retries. Every captured Bitmap is recycled after matching. This primitive is not yet wired into the GenericModePort; action templates and postcondition catalogues are still required.
