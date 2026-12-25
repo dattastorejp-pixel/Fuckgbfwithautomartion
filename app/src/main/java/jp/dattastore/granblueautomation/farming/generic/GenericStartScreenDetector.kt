@@ -50,25 +50,30 @@ class GenericStartScreenDetector(
             }
         }
 
-        fun evidence(control: GenericControl): ControlEvidence {
-            return when (matches.getValue(control)) {
-                is VisionMatchResult.Found -> ControlEvidence.PRESENT
-                VisionMatchResult.NotFound -> ControlEvidence.ABSENT
-                is VisionMatchResult.Failure -> ControlEvidence.UNAVAILABLE
-            }
-        }
-
-        val resolution = resolveGenericStartState(
-            GenericStartEvidence(
-                attackButton = evidence(GenericControl.ATTACK_BUTTON),
-                coopStartButton = evidence(GenericControl.COOP_START_BUTTON),
-                playAgainButton = evidence(GenericControl.PLAY_AGAIN_BUTTON),
-            ),
-        )
-
         GenericScreenRecognition(
-            resolution = resolution,
+            resolution = resolveGenericControlMatches(matches),
             controlMatches = matches,
         )
     }
+}
+
+
+fun resolveGenericControlMatches(
+    matches: Map<GenericControl, VisionMatchResult>,
+): GenericStartResolution {
+    fun evidence(control: GenericControl): ControlEvidence {
+        return when (matches[control]) {
+            is VisionMatchResult.Found -> ControlEvidence.PRESENT
+            VisionMatchResult.NotFound -> ControlEvidence.ABSENT
+            is VisionMatchResult.Failure, null -> ControlEvidence.UNAVAILABLE
+        }
+    }
+
+    return resolveGenericStartState(
+        GenericStartEvidence(
+            attackButton = evidence(GenericControl.ATTACK_BUTTON),
+            coopStartButton = evidence(GenericControl.COOP_START_BUTTON),
+            playAgainButton = evidence(GenericControl.PLAY_AGAIN_BUTTON),
+        ),
+    )
 }
