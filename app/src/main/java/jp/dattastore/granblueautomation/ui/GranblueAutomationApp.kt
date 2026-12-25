@@ -30,6 +30,9 @@ fun GranblueAutomationApp(
     captureStatus: CaptureStatus,
     captureMessage: String,
     accessibilityConnected: Boolean,
+    importedTemplateIds: Set<String>,
+    templateMessage: String,
+    onImportTemplate: (String) -> Unit,
     onRequestScreenCapture: () -> Unit,
     onStopScreenCapture: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
@@ -43,6 +46,9 @@ fun GranblueAutomationApp(
                 captureStatus = captureStatus,
                 captureMessage = captureMessage,
                 accessibilityConnected = accessibilityConnected,
+                importedTemplateIds = importedTemplateIds,
+                templateMessage = templateMessage,
+                onImportTemplate = onImportTemplate,
                 onRequestScreenCapture = onRequestScreenCapture,
                 onStopScreenCapture = onStopScreenCapture,
                 onOpenAccessibilitySettings = onOpenAccessibilitySettings,
@@ -56,6 +62,9 @@ private fun DashboardScreen(
     captureStatus: CaptureStatus,
     captureMessage: String,
     accessibilityConnected: Boolean,
+    importedTemplateIds: Set<String>,
+    templateMessage: String,
+    onImportTemplate: (String) -> Unit,
     onRequestScreenCapture: () -> Unit,
     onStopScreenCapture: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
@@ -109,8 +118,8 @@ private fun DashboardScreen(
                     )
                 }
                 Text(
-                    text = "Farming remains disabled until vision recognition and the automation coordinator " +
-                        "are implemented. The gesture service is not wired to farming.",
+                    text = "Farming remains disabled until calibrated screen-state recognition and a concrete " +
+                        "game-control coordinator are connected.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,7 +160,7 @@ private fun DashboardScreen(
                     }
                 }
                 Text(
-                    text = "Capture only. The farming engine does not issue game gestures yet.",
+                    text = "Capture only. Recognition preview and farming are not yet wired to this service.",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -185,21 +194,27 @@ private fun DashboardScreen(
             }
         }
 
+        TemplateManagerCard(
+            importedTemplateIds = importedTemplateIds,
+            message = templateMessage,
+            onImportTemplate = onImportTemplate,
+        )
+
         Text("First-release modules", style = MaterialTheme.typography.titleLarge)
         FeatureCard(
             title = "Farming",
             description = "Quest, Raid, Coop, Events, Arcarum, and the other legacy farming modes.",
-            status = "Migration planned",
+            status = "Generic state machine build-verified; visual action port pending",
         )
         FeatureCard(
             title = "Combat scripts",
             description = "Typed commands, validation, character skills, summons, targeting, and turn flow.",
-            status = "Compatibility audit started",
+            status = "Parser and gated interpreter build-verified; game-control port pending",
         )
         FeatureCard(
             title = "Vision and input",
             description = "OpenCV recognition, OCR, screen-state classification, calibration, and validated gestures.",
-            status = "Gesture service added; vision not implemented",
+            status = "OpenCV and OCR build-verified; template calibration pending",
         )
         FeatureCard(
             title = "Diagnostics",
@@ -215,6 +230,67 @@ private fun DashboardScreen(
         )
     }
 }
+
+
+@Composable
+private fun TemplateManagerCard(
+    importedTemplateIds: Set<String>,
+    message: String,
+    onImportTemplate: (String) -> Unit,
+) {
+    val templates = listOf(
+        GenericTemplateRow("generic.attack", "Attack button"),
+        GenericTemplateRow("generic.coop_start", "Coop Start button"),
+        GenericTemplateRow("generic.play_again", "Play Again button"),
+    )
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Generic screen templates", style = MaterialTheme.typography.titleMedium)
+            Text(message, style = MaterialTheme.typography.bodySmall)
+            templates.forEach { template ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(template.label, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = if (template.id in importedTemplateIds) "IMPORTED" else "MISSING",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (template.id in importedTemplateIds) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                    OutlinedButton(onClick = { onImportTemplate(template.id) }) {
+                        Text(if (template.id in importedTemplateIds) "Replace" else "Import")
+                    }
+                }
+            }
+            Text(
+                "Import tightly cropped control images. Crop them before selecting; " +
+                    "the app does not generate or copy game assets.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private data class GenericTemplateRow(
+    val id: String,
+    val label: String,
+)
 
 @Composable
 private fun FeatureCard(
