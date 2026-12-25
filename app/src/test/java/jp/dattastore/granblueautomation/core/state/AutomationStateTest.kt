@@ -34,11 +34,11 @@ class AutomationStateTest {
 
         state = reduceAutomationState(state, AutomationEvent.RecoveryRequired)!!
         assertEquals(AutomationPhase.RECOVERING, state.phase)
-        assertEquals(AutomationPhase.COMBAT, state.resumePhase)
+        assertEquals(AutomationPhase.COMBAT, state.recoveryReturnTo)
 
         state = reduceAutomationState(state, AutomationEvent.RecoverySucceeded)!!
         assertEquals(AutomationPhase.COMBAT, state.phase)
-        assertNull(state.resumePhase)
+        assertNull(state.recoveryReturnTo)
     }
 
     @Test
@@ -47,10 +47,11 @@ class AutomationStateTest {
 
         state = reduceAutomationState(state, AutomationEvent.Pause)!!
         assertEquals(AutomationPhase.PAUSED, state.phase)
-        assertEquals(AutomationPhase.NAVIGATING, state.resumePhase)
+        assertEquals(AutomationPhase.NAVIGATING, state.pausedFrom)
 
         state = reduceAutomationState(state, AutomationEvent.Resume)!!
         assertEquals(AutomationPhase.NAVIGATING, state.phase)
+        assertNull(state.pausedFrom)
     }
 
     @Test
