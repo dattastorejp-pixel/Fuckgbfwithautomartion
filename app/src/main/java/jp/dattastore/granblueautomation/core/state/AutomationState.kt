@@ -15,7 +15,8 @@ enum class AutomationPhase {
 
 data class AutomationState(
     val phase: AutomationPhase = AutomationPhase.IDLE,
-    val resumePhase: AutomationPhase? = null,
+    val pausedFrom: AutomationPhase? = null,
+    val recoveryReturnTo: AutomationPhase? = null,
 )
 
 sealed interface AutomationEvent {
@@ -72,26 +73,26 @@ fun reduceAutomationState(
             if (phase == AutomationPhase.RESULTS) AutomationState(AutomationPhase.IDLE) else null
 
         AutomationEvent.RecoveryRequired ->
-            if (phase !in setOf(
-                    AutomationPhase.IDLE,
-                    AutomationPhase.STOPPED,
-                    AutomationPhase.FAILED,
-                    AutomationPhase.RECOVERING,
-                    AutomationPhase.PAUSED,
+            if (phase in setOf(
+                    AutomationPhase.INITIALIZING,
+                    AutomationPhase.NAVIGATING,
+                    AutomationPhase.PREPARING,
+                    AutomationPhase.COMBAT,
+                    AutomationPhase.RESULTS,
                 )
             ) {
                 AutomationState(
                     phase = AutomationPhase.RECOVERING,
-                    resumePhase = phase,
+                    recoveryReturnTo = phase,
                 )
             } else {
                 null
             }
 
         AutomationEvent.RecoverySucceeded -> {
-            val resumeAt = state.resumePhase
-            if (phase == AutomationPhase.RECOVERING && resumeAt != null) {
-                AutomationState(phase = resumeAt)
+            val returnTo = state.recoveryReturnTo
+            if (phase == AutomationPhase.RECOVERING && returnTo != null) {
+                AutomationState(phase = returnTo)
             } else {
                 null
             }
@@ -109,16 +110,20 @@ fun reduceAutomationState(
             ) {
                 AutomationState(
                     phase = AutomationPhase.PAUSED,
-                    resumePhase = if (phase == AutomationPhase.RECOVERING) state.resumePhase else phase,
+                    pausedFrom = phase,
+                    recoveryReturnTo = state.recoveryReturnTo,
                 )
             } else {
                 null
             }
 
         AutomationEvent.Resume -> {
-            val resumeAt = state.resumePhase
-            if (phase == AutomationPhase.PAUSED && resumeAt != null) {
-                AutomationState(phase = resumeAt)
+            val returnTo = state.pausedFrom
+            if (phase == AutomationPhase.PAUSED && returnTo != null) {
+                AutomationState(
+                    phase = returnTo,
+                    recoveryReturnTo = state.recoveryReturnTo,
+                )
             } else {
                 null
             }
