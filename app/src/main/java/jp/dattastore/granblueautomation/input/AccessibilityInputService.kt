@@ -129,7 +129,7 @@ class AccessibilityInputService : AccessibilityService() {
                     }
                 }
 
-                suspendCancellableCoroutine { continuation ->
+                suspendCancellableCoroutine<InputResult> { continuation ->
                     mainHandler.post {
                         if (!continuation.isActive) return@post
                         if (!isConnected) {
