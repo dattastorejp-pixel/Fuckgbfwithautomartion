@@ -34,7 +34,7 @@ The repository now contains:
 - Android CI workflow for unit tests and debug APK assembly.
 - Source audits covering the original app, 13 farming modes, combat command baseline, exact legacy CV library services, Android lifecycle integration, and image asset inventory.
 
-The initial CI attempts exposed and helped fix build configuration/test issues. A successful full build and APK artifact are not yet confirmed. No game-control services or live automation paths have been implemented.
+The first successful GitHub Actions build has passed all 10 unit tests and assembled/uploaded a debug APK. The APK is a native dashboard scaffold only; it has not been installed or runtime-tested on a device. No game-control services or live automation paths have been implemented. The official Gradle wrapper is being generated in the next CI pass.
 
 ## Project documentation
 
