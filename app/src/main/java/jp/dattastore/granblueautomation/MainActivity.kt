@@ -122,12 +122,19 @@ class MainActivity : ComponentActivity() {
         captureStatus = when {
             ScreenCaptureService.isRunning -> savedStatus
             savedStatus == CaptureStatus.ERROR || savedStatus == CaptureStatus.STOPPED -> savedStatus
+            savedStatus == CaptureStatus.ACTIVE || savedStatus == CaptureStatus.STARTING -> CaptureStatus.STOPPED
             else -> CaptureStatus.IDLE
         }
-        captureMessage = preferences.getString(
-            ScreenCaptureService.PREFERENCE_MESSAGE,
-            "Screen capture has not been started.",
-        ) ?: "Screen capture has not been started."
+        captureMessage = if (!ScreenCaptureService.isRunning &&
+            (savedStatus == CaptureStatus.ACTIVE || savedStatus == CaptureStatus.STARTING)
+        ) {
+            "The previous capture session ended. Start a new session to capture again."
+        } else {
+            preferences.getString(
+                ScreenCaptureService.PREFERENCE_MESSAGE,
+                "Screen capture has not been started.",
+            ) ?: "Screen capture has not been started."
+        }
     }
 
     private fun updateCaptureState(statusName: String?, message: String?) {
