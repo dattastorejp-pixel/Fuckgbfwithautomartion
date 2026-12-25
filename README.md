@@ -34,11 +34,11 @@ The repository contains:
 - Gesture-only AccessibilityService with manual settings enablement, fresh-frame coordinate validation, serialized tap/swipe dispatch, and typed results.
 - Initial OpenCV multi-scale template matcher with frame metadata propagation into validated input targets.
 - ML Kit OCR foundation for Latin and Japanese text, returning line boxes and source-frame metadata.
-- Initial strict typed combat-script parser and static validator for consumable authorization and backup-provider boundaries (latest CI verification pending).
+- Initial strict typed combat-script parser and static validator for consumable authorization and backup-provider boundaries.
 - Unit tests for lifecycle, Generic entry-state resolution, input-target validation, vision geometry, and combat parsing.
 
-**Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass:
-https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51802078008
+**Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass with the vision pipeline and combat parser/validator included:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51803629257
 
 The APK has not been installed or tested on a physical device. A bounded capture-frame-to-OpenCV/OCR observation pipeline now exists in source, but it is not yet owned by the Android service lifecycle or connected to a farming coordinator. Screen-state classification, combat execution, and live farming are not implemented.
 
