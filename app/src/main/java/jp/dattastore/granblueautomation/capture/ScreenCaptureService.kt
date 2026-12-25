@@ -117,7 +117,10 @@ class ScreenCaptureService : Service() {
 
             ACTION_START -> startCapture(intent)
             ACTION_START_VISION_PREVIEW -> startVisionPreview()
-            ACTION_STOP_VISION_PREVIEW -> stopVisionPreview()
+            ACTION_STOP_VISION_PREVIEW -> {
+                stopVisionPreview()
+                if (projection == null) stopSelf()
+            }
             else -> {
                 publishStatus(CaptureStatus.ERROR, "Missing screen-capture start request.")
                 stopSelf()
@@ -354,6 +357,7 @@ class ScreenCaptureService : Service() {
     private fun startVisionPreview() {
         if (projection == null) {
             publishVisionState("ERROR", "Start screen capture before recognition preview.")
+            stopSelf()
             return
         }
         if (visionJob != null) {
