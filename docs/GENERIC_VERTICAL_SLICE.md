@@ -148,3 +148,13 @@ The port contract requires each transition to be verified against the expected n
 A reusable `VerifiedVisualActionExecutor` is now in the vision layer. It locates a target template, dispatches one fresh-frame tap, and waits for a newer frame containing the expected postcondition template. It returns typed failures and never retries.
 
 This is the intended primitive for a future concrete `GenericModePort`, but no Generic action catalog or game-specific template set is currently available. The state machine remains fake-port tested only.
+
+
+### Generic template IDs
+
+The adapter `GenericTemplateCatalog.kt` maps these app-private template IDs into the Generic detector:
+- `generic.attack`
+- `generic.coop_start`
+- `generic.play_again`
+
+Missing entries remain absent from the detector input and therefore resolve as UNAVAILABLE, not ABSENT. No default or guessed template images are generated.
