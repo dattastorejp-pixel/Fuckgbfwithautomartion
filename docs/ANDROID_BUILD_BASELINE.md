@@ -218,3 +218,19 @@ Source commit: `ab57dfef865cd16d19de2a887250f05a9eae6a57`
 - Debug APK artifact ID: `17855856593`.
 
 This build includes the typed combat interpreter contract and fake-port tests. No concrete combat-control port or live game execution is present.
+
+
+## Generic one-cycle mode foundation build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804451760
+
+Source commit: `361db5631b085da82184929bb6d20bf5680405cf`
+
+- `./gradlew testDebugUnitTest`: passed, including Generic fake-port state-machine tests.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17856480544`.
+
+This is still a port-driven state machine. It does not perform real game input; physical-device tests and a concrete vision-backed GenericModePort remain open.
