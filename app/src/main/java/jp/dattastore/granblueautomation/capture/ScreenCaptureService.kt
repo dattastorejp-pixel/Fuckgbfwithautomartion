@@ -28,6 +28,24 @@ import android.content.pm.ServiceInfo
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import jp.dattastore.granblueautomation.farming.generic.GenericControl
+import jp.dattastore.granblueautomation.farming.generic.GenericStartResolution
+import jp.dattastore.granblueautomation.farming.generic.GenericStartScreenDetector
+import jp.dattastore.granblueautomation.farming.generic.toGenericControlTemplates
+import jp.dattastore.granblueautomation.vision.MlKitOcrEngine
+import jp.dattastore.granblueautomation.vision.OpenCvVisionEngine
+import jp.dattastore.granblueautomation.vision.OcrResult
+import jp.dattastore.granblueautomation.vision.TemplateAssetStore
+import jp.dattastore.granblueautomation.vision.VisionPipeline
+import jp.dattastore.granblueautomation.vision.VisionObservation
 
 class ScreenCaptureService : Service() {
     inner class LocalBinder : Binder() {
@@ -36,6 +54,9 @@ class ScreenCaptureService : Service() {
 
     private val binder = LocalBinder()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val visionScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile
+    private var visionJob: Job? = null
 
     @Volatile
     private var frameChannel = newFrameChannel()
@@ -94,6 +115,8 @@ class ScreenCaptureService : Service() {
             }
 
             ACTION_START -> startCapture(intent)
+            ACTION_START_VISION_PREVIEW -> startVisionPreview()
+            ACTION_STOP_VISION_PREVIEW -> stopVisionPreview()
             else -> {
                 publishStatus(CaptureStatus.ERROR, "Missing screen-capture start request.")
                 stopSelf()
@@ -285,6 +308,7 @@ class ScreenCaptureService : Service() {
     }
 
     private fun stopCapture() {
+        stopVisionPreview()
         releaseCaptureResources(stopProjection = true)
         publishStatus(CaptureStatus.STOPPED, "Screen capture stopped.")
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -293,6 +317,7 @@ class ScreenCaptureService : Service() {
 
     @Synchronized
     private fun releaseCaptureResources(stopProjection: Boolean) {
+        stopVisionPreview()
         val activeProjection = projection
         val activeCallback = projectionCallback
         projection = null
@@ -322,6 +347,108 @@ class ScreenCaptureService : Service() {
         captureWidth = 0
         captureHeight = 0
         isRunning = false
+    }
+
+    @Synchronized
+    private fun startVisionPreview() {
+        if (projection == null) {
+            publishVisionState("ERROR", "Start screen capture before recognition preview.")
+            return
+        }
+        if (visionJob?.isActive == true) {
+            publishVisionState("ACTIVE", "Recognition preview is already running.")
+            return
+        }
+
+        val report = TemplateAssetStore(this).load()
+        val templates = report.catalog.toGenericControlTemplates()
+        val startupMessage = buildString {
+            append("Recognition preview started.")
+            if (templates.size < GenericControl.entries.size) {
+                append(" Some Generic templates are missing; import them in the dashboard.")
+            }
+            if (report.issues.isNotEmpty()) {
+                append(" Catalog warnings: ")
+                append(report.issues.joinToString("; "))
+            }
+        }
+        publishVisionState("STARTING", startupMessage)
+
+        visionJob = visionScope.launch {
+            try {
+                val pipeline = VisionPipeline(
+                    awaitFrame = { timeoutMillis -> awaitNextFrame(timeoutMillis) },
+                    genericDetector = GenericStartScreenDetector(OpenCvVisionEngine()),
+                    templates = templates,
+                    ocrEngine = MlKitOcrEngine(),
+                    onObservation = ::publishVisionObservation,
+                )
+                publishVisionState("ACTIVE", startupMessage)
+                pipeline.run()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                publishVisionState(
+                    "ERROR",
+                    "Recognition preview failed: ${error.javaClass.simpleName}",
+                )
+            } finally {
+                report.catalog.close()
+                synchronized(this@ScreenCaptureService) {
+                    if (visionJob?.isActive != true) visionJob = null
+                }
+                if (isRunning) {
+                    publishVisionState("STOPPED", "Recognition preview stopped.")
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    private fun stopVisionPreview() {
+        val activeJob = visionJob ?: return
+        visionJob = null
+        activeJob.cancel()
+        publishVisionState("STOPPING", "Stopping recognition preview.")
+    }
+
+    private fun publishVisionObservation(observation: VisionObservation) {
+        val genericState = when (val resolution = observation.genericScreen.resolution) {
+            is GenericStartResolution.Recognized -> "Recognized ${resolution.entryPoint}"
+            is GenericStartResolution.Ambiguous -> "Ambiguous ${resolution.candidates}"
+            is GenericStartResolution.Incomplete -> "Incomplete; unavailable ${resolution.unavailableControls}"
+            GenericStartResolution.Unknown -> "Unknown"
+        }
+        val ocrText = when (val result = observation.ocr) {
+            is OcrResult.Success -> result.lines.joinToString("\\n") { it.text }.take(MAX_OCR_PREVIEW_CHARS)
+            is OcrResult.Failure -> result.reason
+        }
+        val lineCount = (observation.ocr as? OcrResult.Success)?.lines?.size ?: 0
+        publishVisionState(
+            "ACTIVE",
+            "Generic: $genericState · OCR lines: $lineCount",
+            ocrText,
+        )
+    }
+
+    private fun publishVisionState(
+        status: String,
+        message: String,
+        ocrText: String = "",
+    ) {
+        getSharedPreferences(VISION_PREFERENCES_NAME, MODE_PRIVATE)
+            .edit()
+            .putString(VISION_PREFERENCE_STATUS, status)
+            .putString(VISION_PREFERENCE_MESSAGE, message)
+            .putString(VISION_PREFERENCE_OCR_TEXT, ocrText)
+            .apply()
+        sendBroadcast(
+            Intent(ACTION_VISION_STATE_CHANGED)
+                .setPackage(packageName)
+                .putExtra(EXTRA_VISION_STATUS, status)
+                .putExtra(EXTRA_VISION_MESSAGE, message)
+                .putExtra(EXTRA_VISION_OCR_TEXT, ocrText),
+        )
     }
 
     private fun publishStatus(status: CaptureStatus, message: String) {
@@ -391,6 +518,8 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onDestroy() {
+        stopVisionPreview()
+        visionScope.cancel()
         if (projection != null || imageReader != null || virtualDisplay != null) {
             releaseCaptureResources(stopProjection = true)
         } else {
@@ -405,10 +534,21 @@ class ScreenCaptureService : Service() {
         const val ACTION_START = "jp.dattastore.granblueautomation.capture.START"
         const val ACTION_STOP = "jp.dattastore.granblueautomation.capture.STOP"
         const val ACTION_STATE_CHANGED = "jp.dattastore.granblueautomation.capture.STATE_CHANGED"
+        const val ACTION_START_VISION_PREVIEW = "jp.dattastore.granblueautomation.capture.START_VISION_PREVIEW"
+        const val ACTION_STOP_VISION_PREVIEW = "jp.dattastore.granblueautomation.capture.STOP_VISION_PREVIEW"
+        const val ACTION_VISION_STATE_CHANGED = "jp.dattastore.granblueautomation.capture.VISION_STATE_CHANGED"
         const val EXTRA_RESULT_CODE = "capture_result_code"
         const val EXTRA_RESULT_DATA = "capture_result_data"
         const val EXTRA_STATUS = "capture_status"
         const val EXTRA_MESSAGE = "capture_message"
+        const val EXTRA_VISION_STATUS = "vision_status"
+        const val EXTRA_VISION_MESSAGE = "vision_message"
+        const val EXTRA_VISION_OCR_TEXT = "vision_ocr_text"
+
+        const val VISION_PREFERENCES_NAME = "vision_preview_state"
+        const val VISION_PREFERENCE_STATUS = "status"
+        const val VISION_PREFERENCE_MESSAGE = "message"
+        const val VISION_PREFERENCE_OCR_TEXT = "ocr_text"
 
         const val PREFERENCES_NAME = "screen_capture_state"
         const val PREFERENCE_STATUS = "status"
@@ -424,6 +564,7 @@ class ScreenCaptureService : Service() {
         private const val STOP_PENDING_INTENT_REQUEST = 4102
         private const val MAX_IMAGES = 2
         private const val DEFAULT_FRAME_TIMEOUT_MS = 1_500L
+        private const val MAX_OCR_PREVIEW_CHARS = 1_000
 
         private fun newFrameChannel(): Channel<CapturedFrame> {
             return Channel(
