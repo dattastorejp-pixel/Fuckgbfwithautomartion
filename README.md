@@ -48,6 +48,7 @@ The APK has not been installed or tested on a physical device. Capture and gestu
 - [Android service lifecycle audit](docs/ANDROID_SERVICE_LIFECYCLE_AUDIT.md)
 - [MediaProjection capture design](docs/MEDIA_PROJECTION_DESIGN.md)
 - [Accessibility input design](docs/ACCESSIBILITY_INPUT_DESIGN.md)
+- [OpenCV vision design](docs/OPENCV_VISION_DESIGN.md)
 - [Legacy image asset inventory](docs/LEGACY_IMAGE_ASSET_INVENTORY.md)
 - [Android build baseline](docs/ANDROID_BUILD_BASELINE.md)
 - [Generic farming vertical slice](docs/GENERIC_VERTICAL_SLICE.md)
