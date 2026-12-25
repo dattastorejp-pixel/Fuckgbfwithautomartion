@@ -345,3 +345,13 @@ Latest CI verification:
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51803629257
 
 Still no physical-device test or live game automation.
+
+
+### Combat interpreter foundation
+
+- [x] Add a typed command execution port with explicit verified/timeout/unknown/failure outcomes.
+- [x] Route turn synchronization through a bounded timeout.
+- [x] Route waits through a pause/stop-aware gate contract.
+- [x] Validate the entire script before the first execution-port call.
+- [x] Stop immediately on unknown state or any non-success outcome; no blind retry.
+- [ ] Implement a concrete vision-backed combat port only after combat templates and postcondition checks are available.
