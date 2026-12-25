@@ -29,8 +29,10 @@ import jp.dattastore.granblueautomation.core.state.AutomationPhase
 fun GranblueAutomationApp(
     captureStatus: CaptureStatus,
     captureMessage: String,
+    accessibilityConnected: Boolean,
     onRequestScreenCapture: () -> Unit,
     onStopScreenCapture: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
 ) {
     MaterialTheme {
         Surface(
@@ -40,8 +42,10 @@ fun GranblueAutomationApp(
             DashboardScreen(
                 captureStatus = captureStatus,
                 captureMessage = captureMessage,
+                accessibilityConnected = accessibilityConnected,
                 onRequestScreenCapture = onRequestScreenCapture,
                 onStopScreenCapture = onStopScreenCapture,
+                onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             )
         }
     }
@@ -51,8 +55,10 @@ fun GranblueAutomationApp(
 private fun DashboardScreen(
     captureStatus: CaptureStatus,
     captureMessage: String,
+    accessibilityConnected: Boolean,
     onRequestScreenCapture: () -> Unit,
     onStopScreenCapture: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
 ) {
     val captureActive = captureStatus == CaptureStatus.ACTIVE ||
         captureStatus == CaptureStatus.STARTING
@@ -149,6 +155,33 @@ private fun DashboardScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Accessibility input", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = if (accessibilityConnected) "CONNECTED" else "NOT CONNECTED",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (accessibilityConnected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+                Text(
+                    text = "This service can perform validated taps and swipes only. " +
+                        "It does not read the accessibility view hierarchy.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(onClick = onOpenAccessibilitySettings) {
+                    Text("Open accessibility settings")
+                }
             }
         }
 
