@@ -32,6 +32,9 @@ class MainActivity : ComponentActivity() {
     private var accessibilityConnected by mutableStateOf(false)
     private var importedTemplateIds by mutableStateOf<Set<String>>(emptySet())
     private var templateMessage by mutableStateOf("No user templates imported yet.")
+    private var visionPreviewStatus by mutableStateOf("STOPPED")
+    private var visionPreviewMessage by mutableStateOf("Recognition preview is off.")
+    private var visionOcrText by mutableStateOf("")
     private var selectedTemplateId: String? = null
     private var receiverRegistered = false
     private lateinit var templateAssetStore: TemplateAssetStore
@@ -101,6 +104,13 @@ class MainActivity : ComponentActivity() {
                         false,
                     )
                 }
+                ScreenCaptureService.ACTION_VISION_STATE_CHANGED -> {
+                    visionPreviewStatus = intent.getStringExtra(ScreenCaptureService.EXTRA_VISION_STATUS)
+                        ?: "ERROR"
+                    visionPreviewMessage = intent.getStringExtra(ScreenCaptureService.EXTRA_VISION_MESSAGE)
+                        ?: "Recognition preview state changed."
+                    visionOcrText = intent.getStringExtra(ScreenCaptureService.EXTRA_VISION_OCR_TEXT) ?: ""
+                }
             }
         }
     }
@@ -110,6 +120,7 @@ class MainActivity : ComponentActivity() {
         templateAssetStore = TemplateAssetStore(this)
         refreshTemplateCatalog()
         refreshCaptureState()
+        refreshVisionState()
         setContent {
             GranblueAutomationApp(
                 captureStatus = captureStatus,
@@ -117,7 +128,12 @@ class MainActivity : ComponentActivity() {
                 accessibilityConnected = accessibilityConnected,
                 importedTemplateIds = importedTemplateIds,
                 templateMessage = templateMessage,
+                visionPreviewStatus = visionPreviewStatus,
+                visionPreviewMessage = visionPreviewMessage,
+                visionOcrText = visionOcrText,
                 onImportTemplate = ::openTemplatePicker,
+                onStartVisionPreview = ::startVisionPreview,
+                onStopVisionPreview = ::stopVisionPreview,
                 onRequestScreenCapture = ::requestScreenCapture,
                 onStopScreenCapture = ::stopScreenCapture,
                 onOpenAccessibilitySettings = ::openAccessibilitySettings,
@@ -130,6 +146,7 @@ class MainActivity : ComponentActivity() {
         val filter = IntentFilter().apply {
             addAction(ScreenCaptureService.ACTION_STATE_CHANGED)
             addAction(AccessibilityInputService.ACTION_STATE_CHANGED)
+            addAction(ScreenCaptureService.ACTION_VISION_STATE_CHANGED)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(captureStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -139,6 +156,7 @@ class MainActivity : ComponentActivity() {
         }
         receiverRegistered = true
         refreshCaptureState()
+        refreshVisionState()
     }
 
     override fun onResume() {
@@ -169,6 +187,65 @@ class MainActivity : ComponentActivity() {
             } else {
                 "Loaded ${importedTemplateIds.size} user template(s) from private app storage."
             }
+    }
+
+    private fun startVisionPreview() {
+        if (!ScreenCaptureService.isRunning) {
+            visionPreviewStatus = "ERROR"
+            visionPreviewMessage = "Enable screen capture before starting recognition preview."
+            return
+        }
+        try {
+            startService(
+                Intent(this, ScreenCaptureService::class.java).apply {
+                    action = ScreenCaptureService.ACTION_START_VISION_PREVIEW
+                },
+            )
+            visionPreviewStatus = "STARTING"
+            visionPreviewMessage = "Starting recognition preview."
+        } catch (error: Exception) {
+            visionPreviewStatus = "ERROR"
+            visionPreviewMessage = "Could not start recognition: ${error.javaClass.simpleName}"
+        }
+    }
+
+    private fun stopVisionPreview() {
+        try {
+            startService(
+                Intent(this, ScreenCaptureService::class.java).apply {
+                    action = ScreenCaptureService.ACTION_STOP_VISION_PREVIEW
+                },
+            )
+            visionPreviewStatus = "STOPPING"
+            visionPreviewMessage = "Stopping recognition preview."
+        } catch (error: Exception) {
+            visionPreviewStatus = "ERROR"
+            visionPreviewMessage = "Could not stop recognition: ${error.javaClass.simpleName}"
+        }
+    }
+
+    private fun refreshVisionState() {
+        val preferences = getSharedPreferences(
+            ScreenCaptureService.VISION_PREFERENCES_NAME,
+            MODE_PRIVATE,
+        )
+        val savedStatus = preferences.getString(
+            ScreenCaptureService.VISION_PREFERENCE_STATUS,
+            "STOPPED",
+        ) ?: "STOPPED"
+        visionPreviewStatus = if (!ScreenCaptureService.isRunning && savedStatus == "ACTIVE") {
+            "STOPPED"
+        } else {
+            savedStatus
+        }
+        visionPreviewMessage = preferences.getString(
+            ScreenCaptureService.VISION_PREFERENCE_MESSAGE,
+            "Recognition preview is off.",
+        ) ?: "Recognition preview is off."
+        visionOcrText = preferences.getString(
+            ScreenCaptureService.VISION_PREFERENCE_OCR_TEXT,
+            "",
+        ) ?: ""
     }
 
     private fun requestScreenCapture() {
