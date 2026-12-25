@@ -90,3 +90,18 @@ Generic is not complete until:
 ## Current status
 
 The entry-state resolver and its unit tests have been committed. The actual game-screen detector, automation port, combat integration, loot collection, and live execution paths are not implemented.
+
+
+## 6. Initial detector implementation
+
+The first OpenCV-backed detector is now present:
+- `GenericStartScreenDetector` checks the Attack, Coop Start, and Play Again control templates.
+- Matching runs on `Dispatchers.Default`, not the UI thread.
+- A positive match, a valid negative match, and an unavailable/failed detector are distinct outcomes.
+- Missing templates or matcher failures produce an `Incomplete` resolution. They are never silently treated as a negative match.
+- Multiple positive controls still produce `Ambiguous`; no action is selected by branch order.
+- The detector only returns evidence and a resolution. It does not dispatch gestures.
+
+The template bitmaps are injected and are not yet bundled because upstream asset reuse rights remain unresolved. No game-screen detector can classify a real screen until permission-cleared template assets are supplied and calibrated.
+
+Tests cover recognized entries, unknown/ambiguous screens, missing templates, and matcher failures. CI verification is tracked in the build baseline.
