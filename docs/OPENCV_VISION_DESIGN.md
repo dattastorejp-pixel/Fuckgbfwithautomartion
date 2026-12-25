@@ -146,3 +146,12 @@ The dashboard now exposes Import/Replace actions for the three Generic entry tem
 Build verification: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51806326470
 
 The picker/import flow has not yet been exercised on a physical device.
+
+
+## Preview lifecycle integration
+
+The capture service now owns the `VisionPipeline` coroutine after explicit user opt-in from the dashboard. It loads the app-private template catalog off the main thread, uses the service's conflated frame channel as the only consumer, publishes Generic recognition/OCR status broadcasts, and closes the catalog on stop. The UI can start/stop preview independently of capture.
+
+The preview does not use the verified visual action executor and cannot issue taps. A future action coordinator must preserve single-consumer frame ownership rather than start a second reader against the same capture channel.
+
+CI build: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51806952647
