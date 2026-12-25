@@ -277,3 +277,19 @@ Still open:
 - [ ] Physical-device verification of Accessibility Settings enable/disable, tap/swipe completion/cancellation, and screen rotation.
 - [ ] Wire vision detections to InputTarget creation.
 - [ ] Add expected post-action screen-state verification before any farming action can proceed.
+
+
+### Stage 2 additional progress — OpenCV matcher
+
+- [x] Pin official OpenCV Android AAR 5.1.0.
+- [x] Initialize the bundled OpenCV runtime from the Application lifecycle.
+- [x] Implement bounded multi-scale template matching with confidence/scale output.
+- [x] Preserve screenshot timestamp, dimensions, and display rotation in each match.
+- [x] Add pure tests for search-region clipping and match-to-input-target mapping.
+- [x] CI unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF checks pass.
+
+Still open:
+- [ ] Exercise OpenCV native initialization and actual Mat matching on Android hardware/emulator.
+- [ ] Connect capture frames to a background vision pipeline with bounded processing and frame ownership.
+- [ ] Add template catalogue/provenance, OCR interface, and screen-state classifier.
+- [ ] Verify post-action state before any gesture is allowed by the coordinator.
