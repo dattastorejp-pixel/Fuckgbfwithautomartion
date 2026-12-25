@@ -1,0 +1,200 @@
+# Development Plan
+
+## 1. Product objective
+
+Build a modern native Android successor to the original Granblue Automation Android application. The first release focuses on modernizing existing user-facing automation capabilities, not adding speculative features.
+
+## 2. Confirmed architecture
+
+| Area | Decision |
+|---|---|
+| Android implementation | Native Kotlin |
+| UI | Jetpack Compose |
+| Screen capture | Android MediaProjection |
+| Input | AccessibilityService |
+| Visual recognition | OpenCV |
+| OCR | Behind a replaceable interface; choose implementation after evaluation |
+| Automation | Central Kotlin orchestration and explicit state machine |
+| Combat | Separate parser, validator, interpreter, and command model |
+| Farming | Independent mode modules over shared core services |
+| Persistence | Typed settings and versioned local data |
+| Diagnostics | Structured logs, screenshots, run history, failure reports |
+
+React Native is not part of the target architecture. Social integrations are excluded from the core first-release scope.
+
+## 3. Target module boundaries
+
+Initial logical boundaries (the exact Gradle module split will be chosen after the source audit):
+
+- `app`: Compose screens, navigation, application entry point
+- `core-automation`: job lifecycle, orchestration, state machine
+- `core-capture`: MediaProjection lifecycle and screenshot frames
+- `core-input`: validated AccessibilityService actions
+- `core-vision`: OpenCV matching, OCR interface, screen classification
+- `core-recovery`: bounded recovery policies and failure classification
+- `combat`: script model, parser, validator, interpreter, commands
+- `farming`: shared farming contracts and individual mode implementations
+- `data`: settings, profiles, templates, scripts, run history
+- `diagnostics`: logging, screenshot evidence, reports
+
+Avoid creating a separate Gradle module for every small package until there is a demonstrated build or ownership benefit.
+
+## 4. Core execution model
+
+The automation manager owns each run. The UI sends explicit commands and observes state; it does not directly perform game actions.
+
+Expected lifecycle:
+
+`IDLE -> INITIALIZING -> NAVIGATING -> PREPARING -> COMBAT -> RESULTS`
+
+Any unexpected or untrusted screen state transitions to `RECOVERING`. Recovery is bounded. If the state cannot be identified or safely restored, the run stops with a diagnostic reason.
+
+Pause, resume, and stop must be explicit operations. Stop must prevent new actions and leave the application in a known safe state where possible.
+
+## 5. First-release feature scope
+
+Modernize the original feature set, subject to source audit and feasibility validation:
+
+- Quest
+- Raid
+- Coop
+- Event
+- Arcarum and Arcarum Sandbox
+- Guild Wars
+- Dread Barrage
+- Proving Grounds
+- ROTB
+- Special
+- Xeno Clash
+- Generic farming
+
+Shared first-release capabilities:
+
+- Combat scripts and script validation
+- Party and summon configuration where supported by the original workflows
+- Screenshot capture and visual diagnostics
+- Calibration and reusable screen profiles
+- Run progress, history, and structured logs
+- Safe pause, resume, stop, and bounded recovery
+
+Each mode must have an explicit compatibility record. Do not mark a mode complete merely because its menu or configuration screen exists.
+
+## 6. Migration rules
+
+1. Inspect the original source and shared CV library before porting behavior.
+2. Record each mode's navigation flow, prerequisites, screen transitions, actions, and completion criteria.
+3. Separate reusable algorithms from UI-specific and device-specific code.
+4. Preserve existing combat-script behavior where it is understood and safe; document intentional incompatibilities.
+5. Do not invent endpoints, coordinates, templates, OCR strings, or game-state assumptions.
+6. Prefer confidence-scored recognition and normalized screen regions to device-specific absolute coordinates.
+7. Validate all automation actions against the latest recognized state.
+8. Keep recovery retries bounded and observable.
+9. Keep secrets, account credentials, and personal data out of source control and diagnostic logs.
+
+## 7. Delivery stages
+
+### Stage 0 — Repository bootstrap and source audit
+
+- Establish project documentation and decision records.
+- Inspect the original Android repository and its shared CV dependency.
+- Inventory farming modes, combat commands, settings, permissions, and dependencies.
+- Record reuse/adapt/rebuild decisions and unresolved compatibility questions.
+- Produce a migration matrix with evidence and confidence.
+
+**Exit criteria:** The migration specification is sufficiently complete to make implementation choices without guessing.
+
+### Stage 1 — Native Android foundation
+
+- Create the Kotlin/Compose Android project.
+- Establish build configuration, app identity, navigation, and theme.
+- Implement permission and service lifecycle handling.
+- Add typed configuration and persistent storage.
+- Add structured logging and a minimal diagnostics surface.
+
+**Exit criteria:** Debug app builds and launches; settings persist; permission states are visible and handled.
+
+### Stage 2 — Capture and input foundation
+
+- Implement MediaProjection capture lifecycle.
+- Implement AccessibilityService connection and validated input primitives.
+- Handle rotation, resolution changes, service interruption, and permission revocation.
+- Add capture/input diagnostics.
+
+**Exit criteria:** Screenshots and controlled input actions are reproducible on a supported test device.
+
+### Stage 3 — Vision and calibration
+
+- Integrate OpenCV.
+- Implement template matching, scale handling, normalized regions, and confidence thresholds.
+- Evaluate OCR options using representative screenshots.
+- Implement screen-state classification and visual debugging.
+
+**Exit criteria:** Detection tests cover representative screens and report confidence and failure reasons.
+
+### Stage 4 — Combat engine
+
+- Define a typed command model.
+- Implement parser, validator, interpreter, and command execution contracts.
+- Add compatibility tests for known legacy scripts.
+- Add safe handling for missing characters, unavailable skills, invalid targets, and unexpected battle states.
+
+**Exit criteria:** Supported scripts parse, validate, and execute deterministically in controlled tests.
+
+### Stage 5 — Farming migration
+
+- Implement a shared farming-mode contract.
+- Migrate modes incrementally, beginning with the simplest well-understood flow.
+- Reuse shared navigation, vision, input, combat, and result handling.
+- Track each mode against its compatibility checklist.
+
+**Exit criteria:** Each claimed mode has an end-to-end test record for its supported path.
+
+### Stage 6 — Recovery and reliability
+
+- Classify common failures.
+- Implement bounded retry and recovery policies.
+- Add pause/resume/stop safety tests.
+- Validate disconnect, popup, timeout, unknown-screen, and service-loss behavior.
+
+**Exit criteria:** Known failure scenarios either recover safely or stop with useful diagnostics.
+
+### Stage 7 — First release
+
+- Complete supported-mode regression testing.
+- Validate settings migration and script compatibility.
+- Verify permissions and service recovery.
+- Build debug and release APKs.
+- Record exact build results and test evidence.
+- Publish installation instructions and release notes.
+
+**Exit criteria:** Release APK is built and installation/runtime checks are documented. Never describe an untested path as verified.
+
+## 8. Explicitly deferred
+
+Unless the first-release audit shows a hard dependency, defer:
+
+- Automatic party optimization
+- AI-generated combat strategies
+- Cloud synchronization
+- Script marketplace
+- Multi-account management
+- Advanced analytics
+- Automatic template learning
+- Twitter/Discord integrations
+
+## 9. First-release acceptance checklist
+
+- [ ] Native Kotlin/Compose application builds and launches.
+- [ ] MediaProjection lifecycle is handled safely.
+- [ ] AccessibilityService actions are validated and observable.
+- [ ] Vision detections expose confidence and diagnostics.
+- [ ] Combat scripts are parsed and validated before execution.
+- [ ] Each included farming mode has an end-to-end verification record.
+- [ ] Unknown states do not trigger blind action loops.
+- [ ] Pause, resume, and stop behavior is tested.
+- [ ] Settings and run history persist correctly.
+- [ ] Debug and release APKs are built and verified separately.
+
+## 10. Current status
+
+At the time this plan was added, the repository contained only its initial README. No Android application source, Gradle build, APK, or runtime test result had been verified. Stage 0 is active; implementation has not yet started.
