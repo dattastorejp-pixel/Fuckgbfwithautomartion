@@ -28,7 +28,7 @@ The project will preserve useful existing automation behavior while replacing fr
 
 The repository is being established as the native successor project. The original application and its shared CV library must be audited before feature migration begins.
 
-See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for the staged roadmap, architecture decisions, and acceptance criteria. The initial findings from the upstream source review are recorded in [docs/LEGACY_SOURCE_AUDIT.md](docs/LEGACY_SOURCE_AUDIT.md), with the mode-by-mode first-pass inventory in [docs/FARMING_MODE_MIGRATION_MATRIX.md](docs/FARMING_MODE_MIGRATION_MATRIX.md).
+See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for the staged roadmap, architecture decisions, and acceptance criteria. The initial findings from the upstream source review are recorded in [docs/LEGACY_SOURCE_AUDIT.md](docs/LEGACY_SOURCE_AUDIT.md), with the mode-by-mode first-pass inventory in [docs/FARMING_MODE_MIGRATION_MATRIX.md](docs/FARMING_MODE_MIGRATION_MATRIX.md) and the legacy command baseline in [docs/COMBAT_SCRIPT_COMPATIBILITY.md](docs/COMBAT_SCRIPT_COMPATIBILITY.md).
 
 ## Engineering principles
 
