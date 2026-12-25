@@ -131,3 +131,9 @@ The store compiles and packages successfully. Its file I/O, Bitmap lifecycle, an
 `vision/TemplateImportRepository.kt` accepts a user-selected image URI, checks image dimensions/pixel count before decoding, and imports it into the app-private store as a PNG. The input Bitmap is recycled after the store writes it.
 
 The repository does not itself launch a picker or crop an image. A future UI must let the user select a screenshot crop, assign a template ID, and review the confidence/search region before saving.
+
+
+CI verification for the bounded URI image importer:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805781544
+
+The importer compiles and packages. ContentResolver access, decode limits, and app-private persistence still need on-device validation.
