@@ -105,3 +105,19 @@ https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/517978
 - Latest APK SHA-256: `e4c883e19f6dd85f8489dbc7855361190d80900fe277d1f981f1496329a4a5da`.
 
 This is still build/packaging verification only. Device installation and runtime behavior have not yet been verified.
+
+
+## MediaProjection implementation build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51798650976
+
+Source commit: `5c07917d3253ec0585fc1f908db28b1b75226b9c`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- Debug APK artifact ID: `17854345259`.
+- Extracted APK size: 11,711,927 bytes.
+- APK SHA-256: `37021605d189dda666f4a7326e4bda2c89c517519dddd44fb1e98fda1c97605f`.
+
+This build includes the MediaProjection foreground service and dashboard consent controls. It is not yet installed or runtime-tested on a physical Android device.
