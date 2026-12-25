@@ -87,3 +87,12 @@ Not yet verified:
 - Long-running memory use and repeated start/stop cycles.
 
 The service is therefore source-implemented and build-verified, not device-verified.
+
+
+### Lifecycle hardening
+
+A follow-up implementation pass serialized ImageReader frame handling, capture resize, and resource cleanup, and marshalled the MediaProjection stop callback's service/notification teardown onto the main thread. The hardened version also passed wrapper-based CI:
+
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51799049380
+
+This still does not replace device testing.
