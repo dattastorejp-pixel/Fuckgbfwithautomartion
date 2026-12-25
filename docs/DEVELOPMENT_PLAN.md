@@ -198,3 +198,46 @@ Unless the first-release audit shows a hard dependency, defer:
 ## 10. Current status
 
 At the time this plan was added, the repository contained only its initial README. No Android application source, Gradle build, APK, or runtime test result had been verified. Stage 0 is active; implementation has not yet started.
+
+
+## 11. Live progress snapshot — 2026-12-25
+
+### Stage 0 — Audit
+
+Completed in the first pass:
+- [x] Original application architecture, Gradle configuration, settings surface, and central Game coordinator inspected.
+- [x] All 13 farming-mode source files structurally scanned.
+- [x] Initial mode-by-mode migration matrix written.
+- [x] Combat interpreter entry loop and partial command grammar extracted.
+- [x] Exact shared library tag 1.1.15 identified and key service/CV source files inspected.
+- [x] Android host manifest, MainActivity, and React Native StartModule integration inspected.
+- [x] Initial license/reuse gate documented.
+
+Still open:
+- [ ] Complete every farming mode's full branch/error-path audit.
+- [ ] Finish complete combat grammar and legacy script test corpus.
+- [ ] Inspect all template assets and their reuse rights.
+- [ ] Confirm original app license/permission status.
+- [ ] Finish current Android API and MediaProjection/Accessibility design review.
+
+### Stage 1 — Native foundation
+
+Committed:
+- [x] Kotlin DSL Gradle project and version catalog.
+- [x] Single `:app` module with native Kotlin and Compose plugins.
+- [x] Native Compose launcher and initial dashboard.
+- [x] Pure automation lifecycle reducer with recovery, pause, resume, stop, and failure transitions.
+- [x] Unit tests for lifecycle transitions.
+- [x] First-release farming mode identifiers.
+- [x] Generic start-state resolver and tests for active combat, Coop room, results, unknown, and ambiguous detections.
+- [x] GitHub Actions workflow for unit tests and debug APK assembly.
+
+Not yet verified:
+- [ ] CI completes unit tests successfully.
+- [ ] CI assembles the debug APK.
+- [ ] Gradle wrapper scripts and JAR are generated.
+- [ ] App is installed and launched on a device/emulator.
+
+### Current implementation boundary
+
+The dashboard is deliberately honest: Start/Stop controls are disabled until the capture, input, and automation services exist. The state reducer and Generic resolver are pure domain logic only; they do not interact with the game. No game automation action is currently implemented.
