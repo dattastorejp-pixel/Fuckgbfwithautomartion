@@ -190,3 +190,18 @@ The current shared-library source tree contains dedicated implementations for `I
 The original application pins library 1.1.15, whereas the current shared-library repository documents a later 3.2.6 release and newer Android build tooling. We have not yet verified the exact source/API surface of tag 1.1.15; current-main source is not a substitute for that version.
 
 **Gate:** No source copying, dependency adoption, or asset copying from either upstream repository until applicable licensing and permission are clear. The shared library's GPL-3.0 license is verified. The original application root LICENSE path was not found in the inspected default branch, so its code and assets must be treated as having unclear reuse rights pending confirmation. We can continue independent architectural analysis and write original implementation code, but should not transplant unlicensed source or assets.
+
+
+## 11. Exact shared-library version pinned by the original app
+
+The original app's dependency is `com.github.steve1316:android-cv-automation-library:1.1.15`. I fetched the shared library's exact `1.1.15` tag rather than relying only on current main.
+
+Verified from the 1.1.15 tag:
+- Root Android Gradle Plugin: 7.2.2.
+- Kotlin Gradle plugin: 1.7.21.
+- minSdk 24, compileSdk 31, targetSdk 31.
+- README describes `MyAccessibilityService`, `MediaProjectionService`, `ImageUtils`, `BotService` floating overlay, Discord/Twitter utilities, JSON settings loading, MessageLog, persistent status notification, and EventBus communication with the host project.
+- The tagged README does not describe the OCR features that appear in the later current-main README. Do not assume those newer OCR APIs exist in 1.1.15.
+- The exact tag's README and root build file were accessible; the attempted root `LICENSE` path was not found. The current repository's GPL-3.0 license remains a relevant warning, but the license status at the exact 1.1.15 tag must be confirmed separately before reuse.
+
+The exact 1.1.15 tag is therefore a better compatibility reference than the current library main branch. However, we have not yet fetched and audited all implementation files from that tag, so no dependency adoption decision is approved.
