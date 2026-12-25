@@ -246,3 +246,21 @@ Still not verified:
 ### Current implementation boundary
 
 The dashboard is deliberately honest: Start/Stop controls are disabled until the capture, input, and automation services exist. The state reducer and Generic resolver are pure domain logic only; they do not interact with the game. No game automation action is currently implemented.
+
+
+### Stage 2 — Capture/input foundation (started)
+
+Committed and build-verified:
+- [x] MediaProjection consent flow from the Activity.
+- [x] Non-exported MediaProjection foreground service with required manifest permission/type.
+- [x] One VirtualDisplay per projection session and callback-driven cleanup.
+- [x] ImageReader frame acquisition with bounded latest-frame delivery.
+- [x] Capture resize handling and frame Bitmap ownership rules.
+- [x] Dashboard capture start/stop controls and service status.
+- [x] CI unit tests and debug APK assembly pass with the capture service included.
+
+Still open:
+- [ ] Install and test consent, start, stop, and notification behavior on a physical device.
+- [ ] Validate captured pixels, color/stride conversion, rotation, and single-app capture resizing.
+- [ ] Add the AccessibilityService and validated input primitives.
+- [ ] Test repeated capture start/stop, system stop, and process interruption.
