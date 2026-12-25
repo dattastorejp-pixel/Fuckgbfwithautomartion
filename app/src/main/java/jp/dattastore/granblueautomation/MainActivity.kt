@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.projection.MediaProjectionManager
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,11 +16,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import jp.dattastore.granblueautomation.capture.CaptureStatus
 import jp.dattastore.granblueautomation.capture.ScreenCaptureService
+import jp.dattastore.granblueautomation.input.AccessibilityInputService
+import jp.dattastore.granblueautomation.input.AccessibilityServiceRegistry
 import jp.dattastore.granblueautomation.ui.GranblueAutomationApp
 
 class MainActivity : ComponentActivity() {
     private var captureStatus by mutableStateOf(CaptureStatus.IDLE)
     private var captureMessage by mutableStateOf("Screen capture has not been started.")
+    private var accessibilityConnected by mutableStateOf(false)
     private var receiverRegistered = false
 
     private val capturePermissionLauncher = registerForActivityResult(
@@ -52,11 +56,18 @@ class MainActivity : ComponentActivity() {
 
     private val captureStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != ScreenCaptureService.ACTION_STATE_CHANGED) return
-            updateCaptureState(
-                intent.getStringExtra(ScreenCaptureService.EXTRA_STATUS),
-                intent.getStringExtra(ScreenCaptureService.EXTRA_MESSAGE),
-            )
+            when (intent?.action) {
+                ScreenCaptureService.ACTION_STATE_CHANGED -> updateCaptureState(
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_STATUS),
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_MESSAGE),
+                )
+                AccessibilityInputService.ACTION_STATE_CHANGED -> {
+                    accessibilityConnected = intent.getBooleanExtra(
+                        AccessibilityInputService.EXTRA_CONNECTED,
+                        false,
+                    )
+                }
+            }
         }
     }
 
@@ -67,15 +78,20 @@ class MainActivity : ComponentActivity() {
             GranblueAutomationApp(
                 captureStatus = captureStatus,
                 captureMessage = captureMessage,
+                accessibilityConnected = accessibilityConnected,
                 onRequestScreenCapture = ::requestScreenCapture,
                 onStopScreenCapture = ::stopScreenCapture,
+                onOpenAccessibilitySettings = ::openAccessibilitySettings,
             )
         }
     }
 
     override fun onStart() {
         super.onStart()
-        val filter = IntentFilter(ScreenCaptureService.ACTION_STATE_CHANGED)
+        val filter = IntentFilter().apply {
+            addAction(ScreenCaptureService.ACTION_STATE_CHANGED)
+            addAction(AccessibilityInputService.ACTION_STATE_CHANGED)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(captureStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
@@ -84,6 +100,11 @@ class MainActivity : ComponentActivity() {
         }
         receiverRegistered = true
         refreshCaptureState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        accessibilityConnected = AccessibilityServiceRegistry.isConnected
     }
 
     override fun onStop() {
@@ -103,6 +124,10 @@ class MainActivity : ComponentActivity() {
         stopService(Intent(this, ScreenCaptureService::class.java))
         captureStatus = CaptureStatus.STOPPED
         captureMessage = "Stopping screen capture."
+    }
+
+    private fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
     private fun refreshCaptureState() {
