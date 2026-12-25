@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.os.IBinder
 import android.view.WindowManager
 import android.content.Context
@@ -60,7 +61,7 @@ class ScreenCaptureService : Service() {
 
             try {
                 val bitmap = image.toBitmap()
-                val frame = CapturedFrame(bitmap = bitmap, timestampNanos = image.timestamp)
+                val frame = CapturedFrame(bitmap = bitmap, timestampNanos = SystemClock.elapsedRealtimeNanos())
                 val result = frameChannel.trySend(frame)
                 if (result.isFailure && !bitmap.isRecycled) {
                     bitmap.recycle()
