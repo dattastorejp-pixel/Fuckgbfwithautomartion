@@ -118,3 +118,9 @@ Unit tests and debug APK assembly passed. The executor's live OpenCV match → A
 - exposes a closeable loaded catalogue that recycles its Bitmaps.
 
 No legacy assets are copied or shipped. A UI/import flow for cropping screenshots and saving templates is still not implemented; the store currently provides the storage contract for that future workflow.
+
+
+CI verification for the user-supplied template store:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805147417
+
+The store compiles and packages successfully. Its file I/O, Bitmap lifecycle, and catalog recovery behavior have not yet been exercised on device.
