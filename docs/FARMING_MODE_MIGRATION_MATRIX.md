@@ -62,3 +62,32 @@ Before marking a mode migrated, record:
 ## Current status
 
 All 13 source files have had a first-pass structural scan (file length, method inventory, and literal template references). Detailed behavioral audits remain open. No legacy source or image assets have been copied into this project.
+
+
+## 5. Second-pass behavioral observations
+
+The following are additional source-derived details from navigation/start methods. They make the migration requirements more concrete but do not replace runtime testing with representative screenshots.
+
+- **Quest:** Supports multiple Skydoms and page-specific island navigation, episode selection, chapter-node selection, map/mission templates, and a play-again loop. It contains map/world-specific navigation branches and screen-relative arrow/node taps. Replace with data-driven route definitions and recognized map controls; do not port raw offsets without calibration.
+- **Special:** Supports multiple round buttons and a Dimensional Halo/Nightmare path with its own summon, party, and combat-script overrides. Preserve the override relationship and ensure the normal run and Nightmare run are tracked as distinct sub-jobs.
+- **Coop:** Navigates Coop difficulty/mission categories, hosts a room, posts to crew chat, selects a party, starts the room, and handles daily-mission popups. It also has a first-run path for a no-support-summon screen. Model room creation, room membership, start, completion, and room exit as explicit states.
+- **Raid:** Enters the Raid menu, can enter a room ID through AccessibilityService text paste, handles joined raids and room cleanup, and optionally uses a no-timeout configuration. Decouple room discovery from execution; make room code entry a validated input provider, and avoid any mandatory Twitter integration.
+- **Event:** Has normal event quest/raid navigation and a Token Drawbox workflow, configurable event-banner selection, category selection, and Nightmare claim/combat handling. Treat the drawbox as a separate Event sub-workflow with its own completion target.
+- **Dread Barrage:** Detects/resumes existing Dread Barrage quest runs and can loop through multiple play buttons. Resume state and current progression must be recognized, not inferred from a blind loop.
+- **ROTB:** Has event-banner selection, Extreme and raid variants, Shenxian host handling, Rising Beasts Showdown, and optional Extreme+ Nightmare behavior. Validate the selected battle type before entering combat.
+- **Guild Wars:** Selects event banner, meat/raid battle type, and Nightmare difficulty (including NM90/95/100/150 paths); handles missing Extreme+ unlock and exhausted host materials as explicit errors. Do not reproduce obsolete availability assumptions; detect options on screen.
+- **Proving Grounds:** Has a multi-battle sequence, a separate summon-selection/start flow, next-battle transitions, chest opening, and a completion-loot screen. Use a persistent stage index and a distinct final-completion condition; intermediate loot is not job completion.
+- **Xeno Clash:** Uses event-banner position selection and a Special-page Xeno path, with optional Nightmare handling and a configurable top-option selection. Keep selection policies explicit in the job configuration.
+- **Arcarum:** Runs an expedition loop with node/action priorities, treasure/chest handling, party selection, CAPTCHA detection, boss-stop configuration, next-stage/checkpoint transitions, and explicit stop conditions for elemental damage/party restrictions. Model this as its own expedition state machine and preserve the safety stop for incompatible encounters.
+- **Arcarum Sandbox:** Has zone-specific mission data, screen-relative coordinate offsets from the Home Menu button, defender battles, AAP refill, boss fights, gold-chest handling, and separate defender combat scripts/party selection. The mission map contains a substantial hardcoded coordinate table. Rebuild the catalogue as versioned data only after verifying its provenance and current validity; do not copy it blindly.
+- **Generic:** Accepts several starting states: active combat, Coop room, or loot/play-again screen. This is a useful candidate for an early vertical slice because it exercises the core combat/result loop without a large navigation tree. It still requires careful start-state recognition and should not be treated as a general fallback for unknown screens.
+
+## 6. Migration risks added from second pass
+
+1. Several legacy modes use screen-relative or absolute coordinate offsets; these require calibration or visual target detection before safe migration.
+2. Some modes have intermediate results and sub-runs (Nightmare, defender, multiple battle stages, drawbox) that cannot be represented by one boolean "mission complete" flag.
+3. Some modes make account/resource actions such as AAP refills or hosting/starting raids. These must be explicit configuration and confirmation decisions, not accidental side effects of a generic retry.
+4. Legacy CAPTCHA detection exists in Arcarum. The new system must stop and request user intervention rather than attempt to bypass CAPTCHA.
+5. Raid discovery and Coop room hosting involve external/user-controlled state and require explicit provider/consent boundaries.
+6. A mode should return a typed outcome and updated progress rather than mutate shared global counters directly.
+
