@@ -1,6 +1,5 @@
 package jp.dattastore.granblueautomation.vision
 
-import android.graphics.Bitmap
 import jp.dattastore.granblueautomation.capture.CapturedFrame
 import jp.dattastore.granblueautomation.farming.generic.GenericControl
 import jp.dattastore.granblueautomation.farming.generic.GenericControlTemplate
