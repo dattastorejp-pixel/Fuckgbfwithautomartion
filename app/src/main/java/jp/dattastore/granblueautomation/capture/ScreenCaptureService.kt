@@ -60,8 +60,9 @@ class ScreenCaptureService : Service() {
             } ?: return@OnImageAvailableListener
 
             try {
+                val frameTimestampNanos = SystemClock.elapsedRealtimeNanos()
                 val bitmap = image.toBitmap()
-                val frame = CapturedFrame(bitmap = bitmap, timestampNanos = SystemClock.elapsedRealtimeNanos())
+                val frame = CapturedFrame(bitmap = bitmap, timestampNanos = frameTimestampNanos)
                 val result = frameChannel.trySend(frame)
                 if (result.isFailure && !bitmap.isRecycled) {
                     bitmap.recycle()
