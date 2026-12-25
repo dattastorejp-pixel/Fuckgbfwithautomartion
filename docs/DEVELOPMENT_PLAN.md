@@ -395,3 +395,13 @@ Still open: real templates, vision-backed port, verified transitions, and contro
 - [ ] Populate action-specific target and postcondition templates.
 - [ ] Wire the executor into the Generic mode port.
 - [ ] Validate transitions on a physical device before enabling any live farming path.
+
+
+Visual action executor CI:
+- [x] Executor compiles and packages with OpenCV and AccessibilityService.
+- [x] Unit-test task passes.
+- [x] Debug APK and 16 KB alignment checks pass.
+
+CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804779750
+
+Device-level matching, gesture dispatch, and postcondition verification remain open.
