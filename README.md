@@ -37,8 +37,8 @@ The repository contains:
 - Initial strict typed combat-script parser, static policy validator, and gated interpreter contract (no concrete game-control port yet).
 - Unit tests for lifecycle, Generic entry-state resolution, input-target validation, vision geometry, and combat parsing.
 
-**Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass with the vision pipeline, verified visual action executor, user-supplied template store, Generic template adapter, gated combat interpreter, and Generic one-cycle state machine included:
-https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805442920
+**Latest CI:** unit tests, debug APK assembly, APK zip alignment, and 16 KB ELF alignment checks pass with the vision pipeline, verified visual action executor, template store/import repository, Generic template adapter, gated combat interpreter, and Generic one-cycle state machine included:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51805781544
 
 The APK has not been installed or tested on a physical device. A bounded capture-frame-to-OpenCV/OCR observation pipeline now exists in source, but it is not yet owned by the Android service lifecycle or connected to a farming coordinator. Screen-state classification, combat execution, and live farming are not implemented.
 
