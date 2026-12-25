@@ -202,3 +202,19 @@ Source commit: `b6b5fbb6f4fa106641420d07127a8c55eba9c469`
 - Debug APK artifact ID: `17855289886`.
 
 This build includes the bounded recognition pipeline, Generic OpenCV detector, strict typed combat parser, and static combat policy validator. It remains CI-only verification; no physical-device installation or game interaction has been tested.
+
+
+## Gated combat interpreter build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804052488
+
+Source commit: `ab57dfef865cd16d19de2a887250f05a9eae6a57`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17855856593`.
+
+This build includes the typed combat interpreter contract and fake-port tests. No concrete combat-control port or live game execution is present.
