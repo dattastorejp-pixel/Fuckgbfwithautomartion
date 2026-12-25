@@ -44,12 +44,29 @@ The initial confidence threshold (0.85) and scale factors (0.90, 0.95, 1.0, 1.05
 
 ## Native library and APK size gate
 
-OpenCV's official Android AAR is large and bundles native libraries. Before a release:
-- Inspect the packaged ABIs and resulting APK size.
-- Verify ELF load-segment alignment for 16 KB page-size devices.
-- Run Android's `zipalign -c -P 16` check on APKs.
-- Test native initialization and Mat operations on a physical device and a 16 KB page-size emulator/device.
+OpenCV's official Android AAR bundles native libraries and materially increases APK output size. CI now:
+- Builds ABI-split debug APKs for arm64-v8a, armeabi-v7a, and x86_64.
+- Runs `zipalign -c -P 16` on every produced APK.
+- Checks ELF LOAD segment alignment for the 64-bit arm64-v8a and x86_64 libraries; both checks passed.
+
+Before release, still:
+- Measure each APK's installed/download size and decide whether all three ABIs are required.
+- Test native initialization and Mat operations on physical hardware and a 16 KB page-size device/emulator.
+
+## CI verification — 2026-12-25
+
+Run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51801494665
+
+Source commit: `cd67d75e022f76589758e622f59213f8217ce113`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed with OpenCV 5.1.0.
+- APK zip alignment check: passed.
+- 16 KB ELF LOAD alignment checks: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17853844839`.
+
+The CI build proves dependency resolution, Kotlin compilation, packaging, and static alignment checks. It does not execute OpenCV native initialization or template matching.
 
 ## Current status
 
-The dependency, runtime initialization, matcher, and pure geometry/result models are in source. CI build/test verification is pending. OpenCV native initialization and template matching have not yet been exercised on a device or emulator.
+The dependency, runtime initialization, matcher, and geometry/result models are in source and compile in CI. OpenCV native initialization and actual matching remain unverified on a device or emulator.
