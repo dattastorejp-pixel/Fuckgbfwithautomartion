@@ -405,3 +405,12 @@ Visual action executor CI:
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804779750
 
 Device-level matching, gesture dispatch, and postcondition verification remain open.
+
+
+### Template asset storage
+
+- [x] Add versioned app-private storage for user-supplied PNG template crops.
+- [x] Validate IDs, confidence thresholds, and search-region dimensions.
+- [x] Load catalog entries with explicit diagnostics and deterministic Bitmap cleanup.
+- [ ] Add a user-facing screenshot crop/import/calibration workflow.
+- [ ] Populate Generic controls from permission-cleared screenshots and test their confidence thresholds.
