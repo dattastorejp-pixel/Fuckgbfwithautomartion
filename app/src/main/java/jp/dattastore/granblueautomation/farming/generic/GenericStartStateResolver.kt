@@ -1,13 +1,19 @@
 package jp.dattastore.granblueautomation.farming.generic
 
 /**
- * Boolean detections are expected to have already passed the vision engine's confidence
- * threshold and frame-freshness checks. This resolver never performs input actions.
+ * A detector must distinguish a negative match from a failed/unavailable detector.
+ * Treating a failure as "not visible" could incorrectly authorize another entry path.
  */
+enum class ControlEvidence {
+    PRESENT,
+    ABSENT,
+    UNAVAILABLE,
+}
+
 data class GenericStartEvidence(
-    val attackButtonVisible: Boolean,
-    val coopStartButtonVisible: Boolean,
-    val playAgainButtonVisible: Boolean,
+    val attackButton: ControlEvidence,
+    val coopStartButton: ControlEvidence,
+    val playAgainButton: ControlEvidence,
 )
 
 enum class GenericEntryPoint {
@@ -19,18 +25,34 @@ enum class GenericEntryPoint {
 sealed interface GenericStartResolution {
     data class Recognized(val entryPoint: GenericEntryPoint) : GenericStartResolution
     data class Ambiguous(val candidates: Set<GenericEntryPoint>) : GenericStartResolution
+    data class Incomplete(
+        val unavailableControls: Set<GenericEntryPoint>,
+        val detectedCandidates: Set<GenericEntryPoint>,
+    ) : GenericStartResolution
     data object Unknown : GenericStartResolution
 }
 
 /**
- * The legacy Generic mode accepts three known starting screens. The new resolver rejects
- * conflicting detections rather than choosing one based on branch order.
+ * The resolver never performs input actions. It refuses to classify when any required
+ * detector was unavailable, and refuses conflicting positive detections.
  */
 fun resolveGenericStartState(evidence: GenericStartEvidence): GenericStartResolution {
     val candidates = buildSet {
-        if (evidence.attackButtonVisible) add(GenericEntryPoint.ACTIVE_COMBAT)
-        if (evidence.coopStartButtonVisible) add(GenericEntryPoint.COOP_ROOM)
-        if (evidence.playAgainButtonVisible) add(GenericEntryPoint.LOOT_RESULTS)
+        if (evidence.attackButton == ControlEvidence.PRESENT) add(GenericEntryPoint.ACTIVE_COMBAT)
+        if (evidence.coopStartButton == ControlEvidence.PRESENT) add(GenericEntryPoint.COOP_ROOM)
+        if (evidence.playAgainButton == ControlEvidence.PRESENT) add(GenericEntryPoint.LOOT_RESULTS)
+    }
+    val unavailable = buildSet {
+        if (evidence.attackButton == ControlEvidence.UNAVAILABLE) add(GenericEntryPoint.ACTIVE_COMBAT)
+        if (evidence.coopStartButton == ControlEvidence.UNAVAILABLE) add(GenericEntryPoint.COOP_ROOM)
+        if (evidence.playAgainButton == ControlEvidence.UNAVAILABLE) add(GenericEntryPoint.LOOT_RESULTS)
+    }
+
+    if (unavailable.isNotEmpty()) {
+        return GenericStartResolution.Incomplete(
+            unavailableControls = unavailable,
+            detectedCandidates = candidates,
+        )
     }
 
     return when (candidates.size) {
