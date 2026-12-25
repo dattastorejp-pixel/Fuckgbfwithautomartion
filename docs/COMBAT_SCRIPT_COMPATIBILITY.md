@@ -188,3 +188,33 @@ Still open:
 - [ ] Inspect backup/Twitter implementation as a separate integration boundary.
 - [ ] Define explicit, user-visible policies for consumables and auto-mode fallback.
 - [ ] Implement the new typed parser and interpreter; no live combat execution exists yet.
+
+
+## 9. Initial strict parser implementation
+
+A pure Kotlin parser is now implemented in:
+- `combat/CombatScriptModels.kt`
+- `combat/CombatScriptParser.kt`
+
+It parses the audited command families into typed commands without performing any input:
+- turn headers;
+- Character1–4 skill chains, target suffixes, optional wait/attack suffixes;
+- summon slots 1–6 with optional wait/attack suffixes;
+- enemy target slots 1–3;
+- Green Potion and Clarity Herb target slots 1–4;
+- Blue Potion, Full Elixir, Support Potion, Revival Potion;
+- quick summon, backup commands, Semi/Full Auto;
+- attack, attack-wait, attackback, back, reload, manual attack/reload loop, end, wait, and exit.
+
+The parser:
+- matches exact tokens (no substring command matching);
+- strips the documented comment forms;
+- tokenizes dot chains without splitting decimal wait values;
+- validates slot ranges and positive finite waits;
+- caps each wait at 300 seconds by default (configurable through `CombatScriptLimits`);
+- caps script lines and command count;
+- accumulates line-numbered diagnostics and returns no executable script if any parse error exists.
+
+`tweetbackup` is represented as a typed command only; its external Twitter integration remains deferred. Parsing does not prove that a command is safe or currently available on screen. A separate validator and interpreter must enforce screen-state, consumable, and action preconditions before execution.
+
+CI verification for the current parser commit is pending.
