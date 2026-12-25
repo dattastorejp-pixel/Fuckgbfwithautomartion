@@ -17,4 +17,8 @@ enum class CaptureStatus {
 data class CapturedFrame(
     val bitmap: Bitmap,
     val timestampNanos: Long,
-)
+    val displayRotation: Int,
+) {
+    val width: Int get() = bitmap.width
+    val height: Int get() = bitmap.height
+}
