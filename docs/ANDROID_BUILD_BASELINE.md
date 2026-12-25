@@ -314,3 +314,19 @@ Source commit: `658e4c9eb15da76948dba1082d39c9d732dc55f4`
 - Debug APK artifact ID: `17856212432`.
 
 The dashboard now offers a document picker for the three Generic entry-control templates. The UI/import code compiles; actual file selection, import, and calibrated recognition have not been tested on device.
+
+
+## Service-owned recognition preview build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51806952647
+
+Source commit: `9dbed043b2f5cf94098be985e3bf93015a939b35`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed.
+- APK zip alignment verification: passed for all generated ABI-split APKs.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17856372856`.
+
+The capture foreground service now owns an opt-in recognition preview job. The dashboard can start/stop it and display Generic detector status plus OCR text. This build does not establish that MediaProjection, model downloads, or OCR work correctly on a physical device.
