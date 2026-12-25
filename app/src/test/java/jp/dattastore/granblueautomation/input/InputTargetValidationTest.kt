@@ -13,9 +13,13 @@ class InputTargetValidationTest {
         val result = validateInputTarget(
             point = ScreenPoint(500, 1200),
             frameTimestampNanos = now - 100_000_000L,
+            frameWidth = width,
+            frameHeight = height,
+            frameRotation = 0,
             nowElapsedRealtimeNanos = now,
             screenWidth = width,
             screenHeight = height,
+            currentDisplayRotation = 0,
         )
 
         assertEquals(InputTargetValidation.Valid, result)
@@ -26,9 +30,13 @@ class InputTargetValidationTest {
         val result = validateInputTarget(
             point = ScreenPoint(500, 1200),
             frameTimestampNanos = now - 1_000_000_000L,
+            frameWidth = width,
+            frameHeight = height,
+            frameRotation = 0,
             nowElapsedRealtimeNanos = now,
             screenWidth = width,
             screenHeight = height,
+            currentDisplayRotation = 0,
         )
 
         assertEquals(
@@ -42,9 +50,13 @@ class InputTargetValidationTest {
         val result = validateInputTarget(
             point = ScreenPoint(500, 1200),
             frameTimestampNanos = now + 1,
+            frameWidth = width,
+            frameHeight = height,
+            frameRotation = 0,
             nowElapsedRealtimeNanos = now,
             screenWidth = width,
             screenHeight = height,
+            currentDisplayRotation = 0,
         )
 
         assertEquals(
@@ -58,9 +70,13 @@ class InputTargetValidationTest {
         val result = validateInputTarget(
             point = ScreenPoint(width, height),
             frameTimestampNanos = now - 100_000_000L,
+            frameWidth = width,
+            frameHeight = height,
+            frameRotation = 0,
             nowElapsedRealtimeNanos = now,
             screenWidth = width,
             screenHeight = height,
+            currentDisplayRotation = 0,
         )
 
         assertEquals(
@@ -68,4 +84,45 @@ class InputTargetValidationTest {
             result,
         )
     }
+
+    @Test
+    fun rejectsChangedScreenDimensions() {
+        val result = validateInputTarget(
+            point = ScreenPoint(500, 1200),
+            frameTimestampNanos = now - 100_000_000L,
+            frameWidth = width,
+            frameHeight = height,
+            frameRotation = 0,
+            nowElapsedRealtimeNanos = now,
+            screenWidth = height,
+            screenHeight = width,
+            currentDisplayRotation = 1,
+        )
+
+        assertEquals(
+            InputTargetValidation.Invalid("Screen dimensions changed after the target frame."),
+            result,
+        )
+    }
+
+    @Test
+    fun rejectsChangedDisplayRotation() {
+        val result = validateInputTarget(
+            point = ScreenPoint(500, 1200),
+            frameTimestampNanos = now - 100_000_000L,
+            frameWidth = width,
+            frameHeight = height,
+            frameRotation = 0,
+            nowElapsedRealtimeNanos = now,
+            screenWidth = width,
+            screenHeight = height,
+            currentDisplayRotation = 2,
+        )
+
+        assertEquals(
+            InputTargetValidation.Invalid("Screen rotation changed after the target frame."),
+            result,
+        )
+    }
+
 }
