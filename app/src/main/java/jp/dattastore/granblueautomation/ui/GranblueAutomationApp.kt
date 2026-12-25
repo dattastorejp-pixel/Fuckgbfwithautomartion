@@ -151,7 +151,7 @@ private fun DashboardScreen(
                     }
                 }
                 Text(
-                    text = "Capture only. The app does not tap, swipe, or control the game yet.",
+                    text = "Capture only. The farming engine does not issue game gestures yet.",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -197,9 +197,9 @@ private fun DashboardScreen(
             status = "Compatibility audit started",
         )
         FeatureCard(
-            title = "Vision",
-            description = "OpenCV recognition, OCR, screen-state classification, and calibration.",
-            status = "Capture service added; vision not implemented",
+            title = "Vision and input",
+            description = "OpenCV recognition, OCR, screen-state classification, calibration, and validated gestures.",
+            status = "Gesture service added; vision not implemented",
         )
         FeatureCard(
             title = "Diagnostics",
