@@ -70,3 +70,21 @@ The CI build proves dependency resolution, Kotlin compilation, packaging, and st
 ## Current status
 
 The dependency, runtime initialization, matcher, and geometry/result models are in source and compile in CI. OpenCV native initialization and actual matching remain unverified on a device or emulator.
+
+
+## Frame processing pipeline
+
+`vision/VisionPipeline.kt` now coordinates one latest-frame source with:
+1. Generic control template matching.
+2. Latin/Japanese OCR.
+3. A metadata-rich observation callback.
+
+The pipeline:
+- Uses the capture service's suspendable frame-source contract.
+- Assumes a conflated/latest-frame source rather than queueing every screenshot.
+- Applies a minimum processing interval.
+- Recycles every received frame Bitmap in a `finally` block after recognition.
+- Closes the OCR recognizers when the pipeline coroutine ends.
+- Emits observations only; it has no input-service dependency and cannot tap the game.
+
+The pipeline is not yet started/stopped by the Android service lifecycle or dashboard. The application still needs a coordinator that owns capture binding, pipeline coroutine scope, template loading, and safe shutdown.
