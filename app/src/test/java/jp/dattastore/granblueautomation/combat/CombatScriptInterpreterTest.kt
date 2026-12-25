@@ -129,7 +129,7 @@ class CombatScriptInterpreterTest {
 
         override suspend fun awaitTurn(turn: Int, timeoutMillis: Long): CombatPortResult {
             awaitedTurns += turn
-            return results.removeFirstOrNull() ?: CombatPortResult.Verified
+            return if (results.isEmpty()) CombatPortResult.Verified else results.removeFirst()
         }
 
         override suspend fun execute(
@@ -137,7 +137,7 @@ class CombatScriptInterpreterTest {
             lineNumber: Int,
         ): CombatPortResult {
             executedCommands += command
-            return results.removeFirstOrNull() ?: CombatPortResult.Verified
+            return if (results.isEmpty()) CombatPortResult.Verified else results.removeFirst()
         }
     }
 
