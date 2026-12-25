@@ -57,3 +57,14 @@ This verifies dependency resolution and APK packaging. It does not prove that Go
 ## Pipeline integration
 
 The OCR engine is now invoked by `VisionPipeline` after the Generic template scan. OCR and template matching share the same captured frame and timestamp. The pipeline owns and recycles the screenshot Bitmap only after both engines finish. OCR remains observational and does not independently authorize any game input.
+
+
+## Service preview integration
+
+The capture foreground service can now start an opt-in recognition preview job. It is the sole consumer of the conflated capture frame channel while preview runs, and it owns the loaded template catalog until the pipeline stops. The dashboard displays OCR text and the Generic detector's incomplete/unknown/recognized status.
+
+The preview is observational only. It has no AccessibilityService dependency and does not issue game input. Stop capture also stops preview and releases the catalog/recognizers.
+
+CI build: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51806952647
+
+Physical-device capture, model availability, and recognition quality remain unverified.
