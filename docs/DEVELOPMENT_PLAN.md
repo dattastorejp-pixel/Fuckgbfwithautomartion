@@ -385,3 +385,13 @@ Generic mode foundation CI:
 CI run: https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804451760
 
 Still open: real templates, vision-backed port, verified transitions, and controlled device tests.
+
+
+### Verified visual action foundation
+
+- [x] Add a generic visual action executor: detect target → dispatch fresh-frame tap → detect expected postcondition.
+- [x] Preserve target-frame timestamp/dimensions/rotation through AccessibilityService validation.
+- [x] Return typed target/input/timeout/unknown-state outcomes and never retry.
+- [ ] Populate action-specific target and postcondition templates.
+- [ ] Wire the executor into the Generic mode port.
+- [ ] Validate transitions on a physical device before enabling any live farming path.
