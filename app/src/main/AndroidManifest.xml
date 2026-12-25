@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
     <application
+        android:name=".GranblueAutomationApplication"
         android:allowBackup="false"
         android:label="Granblue Automation"
         android:supportsRtl="true"
