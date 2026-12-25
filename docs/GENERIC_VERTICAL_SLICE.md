@@ -140,4 +140,4 @@ The mode:
 - never returns to the Coop room after an unsuccessful or ambiguous combat outcome;
 - has no retry loop and no direct Android input.
 
-The port contract requires each transition to be verified against the expected next screen. Only fake-port tests exist; no concrete Android game-control port is implemented.
+The port contract requires each transition to be verified against the expected next screen. Fake-port tests and CI unit tests pass in https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51804451760. No concrete Android game-control port is implemented.
