@@ -1,0 +1,413 @@
+package jp.dattastore.granblueautomation.capture
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.Image
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Binder
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.SystemClock
+import android.view.WindowManager
+import android.content.Context
+import android.content.pm.ServiceInfo
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.withTimeoutOrNull
+
+class ScreenCaptureService : Service() {
+    inner class LocalBinder : Binder() {
+        fun getService(): ScreenCaptureService = this@ScreenCaptureService
+    }
+
+    private val binder = LocalBinder()
+
+    @Volatile
+    private var frameChannel = newFrameChannel()
+
+    private var projection: MediaProjection? = null
+    private var projectionCallback: MediaProjection.Callback? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
+    private var callbackThread: HandlerThread? = null
+    private var callbackHandler: Handler? = null
+    private var captureWidth = 0
+    private var captureHeight = 0
+    private var densityDpi = 0
+    private var pendingResize: Pair<Int, Int>? = null
+
+    private val imageAvailableListener = ImageReader.OnImageAvailableListener { reader ->
+        val image = try {
+            reader.acquireLatestImage()
+        } catch (_: IllegalStateException) {
+            null
+        } ?: return@OnImageAvailableListener
+
+        try {
+            val bitmap = image.toBitmap()
+            val frame = CapturedFrame(bitmap = bitmap, timestampNanos = image.timestamp)
+            val result = frameChannel.trySend(frame)
+            if (result.isFailure && !bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        } catch (error: Exception) {
+            publishStatus(CaptureStatus.ERROR, "Could not convert a captured frame: ${error.javaClass.simpleName}")
+        } finally {
+            image.close()
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        isRunning = true
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopCapture()
+                return START_NOT_STICKY
+            }
+
+            ACTION_START -> startCapture(intent)
+            else -> {
+                publishStatus(CaptureStatus.ERROR, "Missing screen-capture start request.")
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun startCapture(intent: Intent) {
+        if (projection != null) {
+            publishStatus(CaptureStatus.ACTIVE, "Screen capture is already active.")
+            return
+        }
+
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Int.MIN_VALUE)
+        val resultData = intent.readResultData()
+        if (resultCode != RESULT_OK || resultData == null) {
+            publishStatus(CaptureStatus.ERROR, "Screen-capture permission data was missing or invalid.")
+            stopSelf()
+            return
+        }
+
+        try {
+            publishStatus(CaptureStatus.STARTING, "Starting screen capture.")
+            startAsForegroundService()
+
+            val manager = getSystemService(MediaProjectionManager::class.java)
+            val activeProjection = manager.getMediaProjection(resultCode, resultData)
+                ?: throw IllegalStateException("Android did not provide a MediaProjection session.")
+
+            projection = activeProjection
+            frameChannel = newFrameChannel()
+            callbackThread = HandlerThread("GranblueCaptureCallbacks").also { it.start() }
+            callbackHandler = Handler(callbackThread!!.looper)
+
+            val (width, height) = initialDisplaySize()
+            captureWidth = width
+            captureHeight = height
+            densityDpi = resources.displayMetrics.densityDpi
+            imageReader = createImageReader(width, height)
+
+            val callback = object : MediaProjection.Callback() {
+                override fun onStop() {
+                    releaseCaptureResources(stopProjection = false)
+                    publishStatus(CaptureStatus.STOPPED, "Screen capture was stopped by Android or the user.")
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+
+                override fun onCapturedContentResize(width: Int, height: Int) {
+                    if (width <= 0 || height <= 0) return
+                    if (virtualDisplay == null) {
+                        pendingResize = width to height
+                    } else {
+                        resizeCapture(width, height)
+                    }
+                }
+            }
+            projectionCallback = callback
+
+            // Register before createVirtualDisplay so no projection callback is missed.
+            activeProjection.registerCallback(callback, callbackHandler)
+
+            virtualDisplay = activeProjection.createVirtualDisplay(
+                DISPLAY_NAME,
+                width,
+                height,
+                densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                imageReader!!.surface,
+                null,
+                callbackHandler,
+            ) ?: throw IllegalStateException("Android could not create the capture display.")
+
+            pendingResize?.let { (pendingWidth, pendingHeight) ->
+                pendingResize = null
+                resizeCapture(pendingWidth, pendingHeight)
+            }
+
+            publishStatus(CaptureStatus.ACTIVE, "Screen capture is active. No game input is enabled.")
+        } catch (error: Exception) {
+            releaseCaptureResources(stopProjection = true)
+            publishStatus(CaptureStatus.ERROR, "Screen capture failed: ${error.javaClass.simpleName}")
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+    }
+
+    private fun startAsForegroundService() {
+        createNotificationChannel()
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            "Screen capture",
+            NotificationManager.IMPORTANCE_LOW,
+        )
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    private fun buildNotification(): Notification {
+        val stopIntent = Intent(this, ScreenCaptureService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            STOP_PENDING_INTENT_REQUEST,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+
+        return builder
+            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setContentTitle("Granblue Automation")
+            .setContentText("Screen capture is active")
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop capture", stopPendingIntent)
+            .build()
+    }
+
+    private fun createImageReader(width: Int, height: Int): ImageReader {
+        return ImageReader.newInstance(
+            width.coerceAtLeast(1),
+            height.coerceAtLeast(1),
+            PixelFormat.RGBA_8888,
+            MAX_IMAGES,
+        ).also { reader ->
+            reader.setOnImageAvailableListener(imageAvailableListener, callbackHandler)
+        }
+    }
+
+    private fun resizeCapture(width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        if (width == captureWidth && height == captureHeight) return
+
+        val newReader = createImageReader(width, height)
+        val oldReader = imageReader
+        imageReader = newReader
+        captureWidth = width
+        captureHeight = height
+
+        virtualDisplay?.resize(width, height, densityDpi)
+        virtualDisplay?.setSurface(newReader.surface)
+        oldReader?.setOnImageAvailableListener(null, null)
+        oldReader?.close()
+
+        // A buffered frame from the previous dimensions must not reach vision.
+        frameChannel.tryReceive().getOrNull()?.bitmap?.recycle()
+    }
+
+    /**
+     * Waits for one fresh frame for at most [timeoutMillis]. The caller owns and must recycle
+     * the returned Bitmap. This is a suspend function so frame waits need not block the UI.
+     */
+    suspend fun awaitNextFrame(timeoutMillis: Long = DEFAULT_FRAME_TIMEOUT_MS): CapturedFrame? {
+        if (timeoutMillis <= 0L) return null
+        return try {
+            withTimeoutOrNull(timeoutMillis) {
+                frameChannel.receive()
+            }
+        } catch (_: ClosedReceiveChannelException) {
+            null
+        }
+    }
+
+    private fun stopCapture() {
+        releaseCaptureResources(stopProjection = true)
+        publishStatus(CaptureStatus.STOPPED, "Screen capture stopped.")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun releaseCaptureResources(stopProjection: Boolean) {
+        val activeProjection = projection
+        val activeCallback = projectionCallback
+        projection = null
+        projectionCallback = null
+
+        if (stopProjection && activeProjection != null) {
+            try {
+                if (activeCallback != null) activeProjection.unregisterCallback(activeCallback)
+                activeProjection.stop()
+            } catch (_: Exception) {
+                // Cleanup continues even if Android has already invalidated the projection.
+            }
+        }
+
+        virtualDisplay?.release()
+        virtualDisplay = null
+
+        imageReader?.setOnImageAvailableListener(null, null)
+        imageReader?.close()
+        imageReader = null
+
+        frameChannel.close()
+        callbackThread?.quitSafely()
+        callbackThread = null
+        callbackHandler = null
+        pendingResize = null
+        captureWidth = 0
+        captureHeight = 0
+        isRunning = false
+    }
+
+    private fun publishStatus(status: CaptureStatus, message: String) {
+        isRunning = status == CaptureStatus.STARTING || status == CaptureStatus.ACTIVE
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .edit()
+            .putString(PREFERENCE_STATUS, status.name)
+            .putString(PREFERENCE_MESSAGE, message)
+            .apply()
+
+        sendBroadcast(
+            Intent(ACTION_STATE_CHANGED)
+                .setPackage(packageName)
+                .putExtra(EXTRA_STATUS, status.name)
+                .putExtra(EXTRA_MESSAGE, message),
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun Intent.readResultData(): Intent? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
+        } else {
+            getParcelableExtra(EXTRA_RESULT_DATA)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun initialDisplaySize(): Pair<Int, Int> {
+        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = windowManager.maximumWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val metrics = android.util.DisplayMetrics()
+            windowManager.defaultDisplay.getRealMetrics(metrics)
+            metrics.widthPixels to metrics.heightPixels
+        }
+    }
+
+    private fun Image.toBitmap(): Bitmap {
+        val plane = planes.firstOrNull()
+            ?: throw IllegalStateException("The capture image had no pixel plane.")
+        val pixelStride = plane.pixelStride
+        if (pixelStride <= 0) throw IllegalStateException("The capture image had an invalid pixel stride.")
+
+        val rowPadding = plane.rowStride - pixelStride * width
+        val paddedWidth = width + (rowPadding / pixelStride)
+        val paddedBitmap = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)
+        val buffer = plane.buffer
+        buffer.rewind()
+        paddedBitmap.copyPixelsFromBuffer(buffer)
+
+        return if (paddedWidth == width) {
+            paddedBitmap
+        } else {
+            Bitmap.createBitmap(paddedBitmap, 0, 0, width, height).also {
+                paddedBitmap.recycle()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        if (projection != null || imageReader != null || virtualDisplay != null) {
+            releaseCaptureResources(stopProjection = true)
+        } else {
+            frameChannel.close()
+            isRunning = false
+        }
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_START = "jp.dattastore.granblueautomation.capture.START"
+        const val ACTION_STOP = "jp.dattastore.granblueautomation.capture.STOP"
+        const val ACTION_STATE_CHANGED = "jp.dattastore.granblueautomation.capture.STATE_CHANGED"
+        const val EXTRA_RESULT_CODE = "capture_result_code"
+        const val EXTRA_RESULT_DATA = "capture_result_data"
+        const val EXTRA_STATUS = "capture_status"
+        const val EXTRA_MESSAGE = "capture_message"
+
+        const val PREFERENCES_NAME = "screen_capture_state"
+        const val PREFERENCE_STATUS = "status"
+        const val PREFERENCE_MESSAGE = "message"
+
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
+        private const val DISPLAY_NAME = "GranblueAutomationScreenCapture"
+        private const val NOTIFICATION_CHANNEL_ID = "screen_capture"
+        private const val NOTIFICATION_ID = 4101
+        private const val STOP_PENDING_INTENT_REQUEST = 4102
+        private const val MAX_IMAGES = 2
+        private const val DEFAULT_FRAME_TIMEOUT_MS = 1_500L
+
+        private fun newFrameChannel(): Channel<CapturedFrame> {
+            return Channel(
+                capacity = Channel.CONFLATED,
+                onUndeliveredElement = { frame ->
+                    if (!frame.bitmap.isRecycled) frame.bitmap.recycle()
+                },
+            )
+        }
+    }
+}
