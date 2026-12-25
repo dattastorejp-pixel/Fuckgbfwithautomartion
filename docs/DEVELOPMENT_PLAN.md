@@ -264,3 +264,16 @@ Still open:
 - [ ] Validate captured pixels, color/stride conversion, rotation, and single-app capture resizing.
 - [ ] Add the AccessibilityService and validated input primitives.
 - [ ] Test repeated capture start/stop, system stop, and process interruption.
+
+
+Stage 2 additional progress:
+- [x] Gesture-only AccessibilityService with `canRetrieveWindowContent=false`.
+- [x] Manual settings shortcut and live connection status.
+- [x] Timestamped target validation, screen bounds checks, serialized gesture dispatch, bounded timeout, and typed results.
+- [x] Four input-target validation tests; all 14 project unit tests pass.
+- [x] Debug APK assembled with both capture and input services.
+
+Still open:
+- [ ] Physical-device verification of Accessibility Settings enable/disable, tap/swipe completion/cancellation, and screen rotation.
+- [ ] Wire vision detections to InputTarget creation.
+- [ ] Add expected post-action screen-state verification before any farming action can proceed.
