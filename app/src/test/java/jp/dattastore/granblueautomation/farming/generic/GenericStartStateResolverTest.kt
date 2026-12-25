@@ -8,9 +8,9 @@ class GenericStartStateResolverTest {
     fun recognizesActiveCombat() {
         val result = resolveGenericStartState(
             GenericStartEvidence(
-                attackButtonVisible = true,
-                coopStartButtonVisible = false,
-                playAgainButtonVisible = false,
+                attackButton = ControlEvidence.PRESENT,
+                coopStartButton = ControlEvidence.ABSENT,
+                playAgainButton = ControlEvidence.ABSENT,
             ),
         )
 
@@ -24,9 +24,9 @@ class GenericStartStateResolverTest {
     fun recognizesCoopRoom() {
         val result = resolveGenericStartState(
             GenericStartEvidence(
-                attackButtonVisible = false,
-                coopStartButtonVisible = true,
-                playAgainButtonVisible = false,
+                attackButton = ControlEvidence.ABSENT,
+                coopStartButton = ControlEvidence.PRESENT,
+                playAgainButton = ControlEvidence.ABSENT,
             ),
         )
 
@@ -40,9 +40,9 @@ class GenericStartStateResolverTest {
     fun recognizesLootResults() {
         val result = resolveGenericStartState(
             GenericStartEvidence(
-                attackButtonVisible = false,
-                coopStartButtonVisible = false,
-                playAgainButtonVisible = true,
+                attackButton = ControlEvidence.ABSENT,
+                coopStartButton = ControlEvidence.ABSENT,
+                playAgainButton = ControlEvidence.PRESENT,
             ),
         )
 
@@ -53,12 +53,12 @@ class GenericStartStateResolverTest {
     }
 
     @Test
-    fun rejectsUnknownScreen() {
+    fun rejectsUnknownScreenWhenAllDetectorsReportAbsent() {
         val result = resolveGenericStartState(
             GenericStartEvidence(
-                attackButtonVisible = false,
-                coopStartButtonVisible = false,
-                playAgainButtonVisible = false,
+                attackButton = ControlEvidence.ABSENT,
+                coopStartButton = ControlEvidence.ABSENT,
+                playAgainButton = ControlEvidence.ABSENT,
             ),
         )
 
@@ -69,9 +69,9 @@ class GenericStartStateResolverTest {
     fun rejectsConflictingDetectionsInsteadOfGuessing() {
         val result = resolveGenericStartState(
             GenericStartEvidence(
-                attackButtonVisible = true,
-                coopStartButtonVisible = true,
-                playAgainButtonVisible = false,
+                attackButton = ControlEvidence.PRESENT,
+                coopStartButton = ControlEvidence.PRESENT,
+                playAgainButton = ControlEvidence.ABSENT,
             ),
         )
 
@@ -81,6 +81,44 @@ class GenericStartStateResolverTest {
                     GenericEntryPoint.ACTIVE_COMBAT,
                     GenericEntryPoint.COOP_ROOM,
                 ),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun refusesToClassifyWhenAnyDetectorIsUnavailable() {
+        val result = resolveGenericStartState(
+            GenericStartEvidence(
+                attackButton = ControlEvidence.ABSENT,
+                coopStartButton = ControlEvidence.UNAVAILABLE,
+                playAgainButton = ControlEvidence.ABSENT,
+            ),
+        )
+
+        assertEquals(
+            GenericStartResolution.Incomplete(
+                unavailableControls = setOf(GenericEntryPoint.COOP_ROOM),
+                detectedCandidates = emptySet(),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun detectorFailureCannotBeMistakenForAValidAlternativeScreen() {
+        val result = resolveGenericStartState(
+            GenericStartEvidence(
+                attackButton = ControlEvidence.PRESENT,
+                coopStartButton = ControlEvidence.UNAVAILABLE,
+                playAgainButton = ControlEvidence.ABSENT,
+            ),
+        )
+
+        assertEquals(
+            GenericStartResolution.Incomplete(
+                unavailableControls = setOf(GenericEntryPoint.COOP_ROOM),
+                detectedCandidates = setOf(GenericEntryPoint.ACTIVE_COMBAT),
             ),
             result,
         )
