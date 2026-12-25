@@ -25,7 +25,6 @@ import jp.dattastore.granblueautomation.input.AccessibilityServiceRegistry
 import jp.dattastore.granblueautomation.ui.GranblueAutomationApp
 import jp.dattastore.granblueautomation.vision.TemplateAssetStore
 import jp.dattastore.granblueautomation.vision.TemplateImportRepository
-import jp.dattastore.granblueautomation.farming.generic.GenericTemplateIds
 
 class MainActivity : ComponentActivity() {
     private var captureStatus by mutableStateOf(CaptureStatus.IDLE)
@@ -72,20 +71,19 @@ class MainActivity : ComponentActivity() {
         selectedTemplateId = null
         if (uri == null || templateId == null) {
             templateMessage = "Template import cancelled."
-            return@registerForActivityResult
-        }
-
-        lifecycleScope.launch {
-            templateMessage = "Importing $templateId..."
-            val result = withContext(Dispatchers.IO) {
-                TemplateImportRepository(contentResolver, templateAssetStore)
-                    .importImage(uri, templateId)
-            }
-            if (result.isSuccess) {
-                importedTemplateIds = importedTemplateIds + templateId
-                templateMessage = "Imported $templateId. The image is stored privately on this device."
-            } else {
-                templateMessage = "Import failed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+        } else {
+            lifecycleScope.launch {
+                templateMessage = "Importing $templateId..."
+                val result = withContext(Dispatchers.IO) {
+                    TemplateImportRepository(contentResolver, templateAssetStore)
+                        .importImage(uri, templateId)
+                }
+                if (result.isSuccess) {
+                    importedTemplateIds = importedTemplateIds + templateId
+                    templateMessage = "Imported $templateId. The image is stored privately on this device."
+                } else {
+                    templateMessage = "Import failed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+                }
             }
         }
     }
