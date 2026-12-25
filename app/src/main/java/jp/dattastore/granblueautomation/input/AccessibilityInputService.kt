@@ -74,6 +74,9 @@ class AccessibilityInputService : AccessibilityService() {
             gesture = gesture,
             points = listOf(target.point),
             frameTimestampNanos = target.frameTimestampNanos,
+            frameWidth = target.frameWidth,
+            frameHeight = target.frameHeight,
+            frameRotation = target.frameRotation,
             timeoutMillis = timeoutMillis,
         )
     }
@@ -93,6 +96,9 @@ class AccessibilityInputService : AccessibilityService() {
             gesture = gesture,
             points = listOf(target.start, target.end),
             frameTimestampNanos = target.frameTimestampNanos,
+            frameWidth = target.frameWidth,
+            frameHeight = target.frameHeight,
+            frameRotation = target.frameRotation,
             timeoutMillis = timeoutMillis,
         )
     }
@@ -101,6 +107,9 @@ class AccessibilityInputService : AccessibilityService() {
         gesture: GestureDescription,
         points: List<ScreenPoint>,
         frameTimestampNanos: Long,
+        frameWidth: Int,
+        frameHeight: Int,
+        frameRotation: Int,
         timeoutMillis: Long,
     ): InputResult {
         if (timeoutMillis <= 0L) {
@@ -114,15 +123,19 @@ class AccessibilityInputService : AccessibilityService() {
                     return@withTimeoutOrNull InputResult.Rejected("Accessibility service is disconnected.")
                 }
 
-                val (width, height) = currentScreenSize()
+                val display = currentDisplayState()
                 val now = SystemClock.elapsedRealtimeNanos()
                 for (point in points) {
                     val validation = validateInputTarget(
                         point = point,
                         frameTimestampNanos = frameTimestampNanos,
+                        frameWidth = frameWidth,
+                        frameHeight = frameHeight,
+                        frameRotation = frameRotation,
                         nowElapsedRealtimeNanos = now,
-                        screenWidth = width,
-                        screenHeight = height,
+                        screenWidth = display.width,
+                        screenHeight = display.height,
+                        currentDisplayRotation = display.rotation,
                     )
                     if (validation is InputTargetValidation.Invalid) {
                         return@withTimeoutOrNull InputResult.Rejected(validation.reason)
@@ -165,9 +178,9 @@ class AccessibilityInputService : AccessibilityService() {
     }
 
     @Suppress("DEPRECATION")
-    private fun currentScreenSize(): Pair<Int, Int> {
+    private fun currentDisplayState(): CurrentDisplayState {
         val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val (width, height) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val bounds = windowManager.maximumWindowMetrics.bounds
             bounds.width() to bounds.height()
         } else {
@@ -175,7 +188,14 @@ class AccessibilityInputService : AccessibilityService() {
             windowManager.defaultDisplay.getRealMetrics(metrics)
             metrics.widthPixels to metrics.heightPixels
         }
+        return CurrentDisplayState(width, height, windowManager.defaultDisplay.rotation)
     }
+
+    private data class CurrentDisplayState(
+        val width: Int,
+        val height: Int,
+        val rotation: Int,
+    )
 
     private fun publishConnectionState() {
         sendBroadcast(
