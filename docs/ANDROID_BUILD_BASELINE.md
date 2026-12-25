@@ -10,7 +10,7 @@ The first native application scaffold uses a deliberately pinned, stable toolcha
 | Kotlin | 2.5.0 |
 | Gradle distribution target | 9.8.1 |
 | JDK | 17 |
-| Compile SDK | 36 |
+| Compile SDK | 37 |
 | Target SDK | 36 |
 | Minimum SDK | 24 |
 | Compose BOM | 2026.09.00 |
@@ -37,6 +37,10 @@ References:
 - No AccessibilityService, MediaProjection, overlay, or storage permission is declared yet. Add each only with its implementation and user-facing rationale.
 - No image assets or upstream source code have been copied.
 - Unit-testable automation state reducer added independently of Android framework classes.
+
+## SDK adjustment from first CI attempt
+
+The first CI build reached Android resource/AAR metadata validation and reported that the stable Compose BOM resolved AndroidX Compose artifacts requiring compileSdk 37. The app's compile SDK and CI SDK installation were raised from 36 to 37. Target SDK remains 36 deliberately; compile SDK and target SDK are independent settings.
 
 ## Verification status
 
