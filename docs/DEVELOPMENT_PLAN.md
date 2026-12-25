@@ -232,10 +232,13 @@ Committed:
 - [x] Generic start-state resolver and tests for active combat, Coop room, results, unknown, and ambiguous detections.
 - [x] GitHub Actions workflow for unit tests and debug APK assembly.
 
-Not yet verified:
-- [ ] CI completes unit tests successfully.
-- [ ] CI assembles the debug APK.
-- [ ] Gradle wrapper scripts and JAR are generated.
+Verified:
+- [x] CI completes all 10 unit tests successfully.
+- [x] CI assembles and uploads the debug APK.
+- [x] APK artifact downloaded and identified as an Android package.
+
+Still not verified:
+- [ ] Official Gradle wrapper scripts and JAR are generated and committed (current CI pass is preparing this).
 - [ ] App is installed and launched on a device/emulator.
 
 ### Current implementation boundary
