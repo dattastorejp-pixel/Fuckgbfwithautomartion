@@ -3,6 +3,7 @@ package jp.dattastore.granblueautomation.combat
 class CombatScriptParser(
     private val limits: CombatScriptLimits = CombatScriptLimits(),
 ) {
+    @Synchronized
     fun parse(source: String): CombatScriptParseResult {
         val lines = source.lines()
         val diagnostics = mutableListOf<CombatParseDiagnostic>()
@@ -187,7 +188,8 @@ class CombatScriptParser(
             val normalized = segment.lowercase()
             when {
                 WAIT_COMMAND.matchEntire(normalized) != null -> {
-                    if (waitSeen || attackSeen || index != segments.lastIndex) {
+                    val followedByAttack = segments.getOrNull(index + 1)?.equals("attack", ignoreCase = true) == true
+                    if (waitSeen || attackSeen || (index != segments.lastIndex && !followedByAttack)) {
                         return invalid("Summon wait must appear once at the end, or immediately before attack.")
                     }
                     val seconds = parseSeconds(WAIT_COMMAND.matchEntire(normalized)!!.groupValues[1]) ?: return null
@@ -206,10 +208,10 @@ class CombatScriptParser(
     }
 
     private fun parsePotionTarget(segments: List<String>, clarity: Boolean): CombatCommand? {
-        if (segments.size != 2 || !TARGET_SLOT.matchEntire(segments[1].lowercase()).let { it != null }) {
-            return invalid("Potion target syntax must be '.target(N)'.")
-        }
-        val target = TARGET_SLOT.matchEntire(segments[1].lowercase())!!.groupValues[1].toInt()
+        if (segments.size != 2) return invalid("Potion target syntax must be '.target(N)'.")
+        val targetMatch = POTION_TARGET_SLOT.matchEntire(segments[1].lowercase())
+            ?: return invalid("Potion target must be character slot 1 through 4.")
+        val target = targetMatch.groupValues[1].toInt()
         return if (clarity) {
             CombatCommand.UseClarityHerb(target)
         } else {
@@ -252,6 +254,7 @@ class CombatScriptParser(
         private val SUMMON_SLOT = Regex("^summon\\(([1-6])\\)$", RegexOption.IGNORE_CASE)
         private val USE_SKILL = Regex("^useskill\\(([1-4])\\)$")
         private val TARGET_SLOT = Regex("^target\\(([1-6])\\)$")
+        private val POTION_TARGET_SLOT = Regex("^target\\(([1-4])\\)$")
         private val TARGET_ENEMY = Regex("^targetenemy\\(([1-3])\\)$", RegexOption.IGNORE_CASE)
         private val WAIT_COMMAND = Regex("^wait\\(([0-9]+(?:\\.[0-9]+)?)\\)$")
     }
