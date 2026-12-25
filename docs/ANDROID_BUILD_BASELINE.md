@@ -154,3 +154,19 @@ Source commit: `b3c86d461638bb1b37dbc4dbf299dc7a4c128a15`
 - APK SHA-256: `cd02b848254645d1d21d72d13b2d8125b6dbffcd4b10c98cb0c244b52cc3adc2`.
 
 This build includes the gesture-only AccessibilityService and its settings shortcut. Neither capture nor gesture behavior has yet been validated on a physical Android device.
+
+
+## OpenCV vision foundation build — 2026-12-25
+
+CI run:
+https://github.com/dattastorejp-pixel/Fuckgbfwithautomartion/actions/runs/51801494665
+
+Source commit: `cd67d75e022f76589758e622f59213f8217ce113`
+
+- `./gradlew testDebugUnitTest`: passed.
+- `./gradlew assembleDebug`: passed with `org.opencv:opencv:5.1.0`.
+- APK alignment verification: passed using `zipalign -c -P 16`.
+- 16 KB ELF LOAD alignment verification: passed for arm64-v8a and x86_64.
+- Debug APK artifact ID: `17853844839`.
+
+This verifies compile, package, and static alignment only. Native OpenCV startup, bitmap conversion, and template matching still require runtime verification on an Android device/emulator.
